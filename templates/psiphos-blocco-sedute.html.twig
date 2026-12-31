@@ -16,7 +16,11 @@
 #}
 {% if sedute is empty %}
   <p class="psiphos-sedute__vuoto">
-    {{ "Non risulta alcuna seduta collegiale da mostrare. Per convocarne una, usare il comando qui sotto."|t }}
+    {% if creazione %}
+      {{ "Nessuna seduta collegiale in programma. Per convocarne una, usare il comando qui sotto."|t }}
+    {% else %}
+      {{ "Nessuna seduta collegiale in programma."|t }}
+    {% endif %}
   </p>
 {% endif %}
 

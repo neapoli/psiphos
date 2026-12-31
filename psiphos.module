@@ -13,10 +13,12 @@
 
 declare(strict_types=1);
 
-use Drupal\Core\Routing\RouteMatchInterface;
 use Drupal\Core\Entity\EntityInterface;
+use Drupal\Core\Routing\RouteMatchInterface;
+use Drupal\Core\Session\AccountInterface;
 use Drupal\psiphos\Entity\Delibera;
 use Drupal\psiphos\Entity\Seduta;
+use Drupal\psiphos\Entity\SedutaInterface;
 use Drupal\psiphos\Entity\Verbale;
 use Drupal\psiphos\Enum\EventoAudit;
 use Drupal\psiphos\Enum\StatoDelibera;
@@ -576,4 +578,100 @@ function psiphos_requirements(string $phase): array {
   ];
 
   return $requisiti;
+}
+
+/**
+ * Implements hook_grapheion_sintesi().
+ *
+ * La seduta in corso, oppure la prossima convocata, fra quelle dell'utente:
+ * negli aventi diritto, o presieduta, verbalizzata, convocata da lui.
+ */
+function psiphos_grapheion_sintesi(AccountInterface $account): array {
+  if (!$account->hasPermission('psiphos partecipare seduta')
+    && !$account->hasPermission('psiphos presiedere seduta')
+    && !$account->hasPermission('psiphos verbalizzare')) {
+    return [];
+  }
+
+  $mio = (int) $account->id();
+  $gestore = \Drupal::entityTypeManager();
+  $sedute = [];
+
+  $presenze = $gestore->getStorage('psiphos_presenza');
+  foreach ($presenze->loadMultiple($presenze->getQuery()->accessCheck(FALSE)->condition('utente', $mio)->execute()) as $presenza) {
+    $riferimento = (int) ($presenza->get('seduta')->target_id ?? 0);
+    if ($riferimento > 0) {
+      $sedute[$riferimento] = $riferimento;
+    }
+  }
+
+  $archivio = $gestore->getStorage('psiphos_seduta');
+  $perRuolo = $archivio->getQuery()->accessCheck(FALSE);
+  $perRuolo->condition($perRuolo->orConditionGroup()
+    ->condition('presidente', $mio)
+    ->condition('segretario', $mio)
+    ->condition('uid', $mio));
+  foreach ($perRuolo->execute() as $identificativo) {
+    $sedute[(int) $identificativo] = (int) $identificativo;
+  }
+  // Senza sedute la voce resta, con un trattino: la fila non cambia forma.
+  $nessuna = [
+    'psiphos_seduta' => [
+      'titolo' => t('Prossima seduta'),
+      'valore' => '—',
+      'nota' => t('nessuna in programma'),
+      'spenta' => TRUE,
+      'peso' => 30,
+    ],
+  ];
+  if ($sedute === []) {
+    return $nessuna;
+  }
+
+  $aperta = NULL;
+  $prossima = NULL;
+  foreach ($archivio->loadMultiple($sedute) as $seduta) {
+    if (!$seduta instanceof SedutaInterface) {
+      continue;
+    }
+    $quando = (int) $seduta->get('data_seduta')->value;
+    if ($seduta->stato() === StatoSeduta::APERTA) {
+      $aperta = $seduta;
+    }
+    elseif ($seduta->stato() === StatoSeduta::CONVOCATA
+      && ($prossima === NULL || $quando < (int) $prossima->get('data_seduta')->value)) {
+      $prossima = $seduta;
+    }
+  }
+
+  $formattatore = \Drupal::service('date.formatter');
+  if ($aperta) {
+    return [
+      'psiphos_seduta' => [
+        'titolo' => t('Seduta in corso'),
+        'valore' => t('Adesso'),
+        'nota' => $aperta->organo()->etichetta(),
+        'attenzione' => TRUE,
+        'url' => $aperta->toUrl(),
+        'peso' => 30,
+      ],
+    ];
+  }
+  if ($prossima) {
+    $quando = (int) $prossima->get('data_seduta')->value;
+    return [
+      'psiphos_seduta' => [
+        'titolo' => t('Prossima seduta'),
+        'valore' => $formattatore->format($quando, 'custom', 'D j M'),
+        'nota' => t('@organo · @ora', [
+          '@organo' => $prossima->organo()->etichetta(),
+          '@ora' => $formattatore->format($quando, 'custom', 'H:i'),
+        ]),
+        'url' => $prossima->toUrl(),
+        'peso' => 30,
+      ],
+    ];
+  }
+
+  return $nessuna;
 }

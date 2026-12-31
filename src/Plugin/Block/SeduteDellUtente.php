@@ -114,14 +114,9 @@ final class SeduteDellUtente extends BlockBase implements ContainerFactoryPlugin
     $sedute = $this->sedute();
     $creazione = $this->creazione();
 
-    // Una scrivania piena di riquadri vuoti smette di essere letta: senza
-    // sedute il blocco non si stampa. Fa eccezione chi può convocarne una:
-    // per lui il riquadro vuoto non è un ingombro ma il punto da cui si
-    // comincia, ed è dalla dashboard che il personale parte.
-    if ($sedute === [] && $creazione === NULL) {
-      return [];
-    }
-
+    // Anche senza sedute il riquadro resta, con una riga che lo dice: la
+    // Scrivania ha sempre la stessa forma, e chi può convocare trova qui il
+    // comando per cominciare.
     $massime = max(1, (int) $this->configuration['voci_massime']);
     $eccedenti = max(0, count($sedute) - $massime);
 
