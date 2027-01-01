@@ -587,10 +587,21 @@ function psiphos_requirements(string $phase): array {
  * negli aventi diritto, o presieduta, verbalizzata, convocata da lui.
  */
 function psiphos_grapheion_sintesi(AccountInterface $account): array {
+  // La voce c'è per tutto il personale, come nella bozza: chi non partecipa
+  // ad alcuna seduta vede il trattino, e la fila ha sempre la stessa forma.
+  $nessuna = [
+    'psiphos_seduta' => [
+      'titolo' => t('Prossima riunione'),
+      'valore' => '—',
+      'nota' => t('nessuna in programma'),
+      'spenta' => TRUE,
+      'peso' => 30,
+    ],
+  ];
   if (!$account->hasPermission('psiphos partecipare seduta')
     && !$account->hasPermission('psiphos presiedere seduta')
     && !$account->hasPermission('psiphos verbalizzare')) {
-    return [];
+    return $nessuna;
   }
 
   $mio = (int) $account->id();
@@ -615,15 +626,6 @@ function psiphos_grapheion_sintesi(AccountInterface $account): array {
     $sedute[(int) $identificativo] = (int) $identificativo;
   }
   // Senza sedute la voce resta, con un trattino: la fila non cambia forma.
-  $nessuna = [
-    'psiphos_seduta' => [
-      'titolo' => t('Prossima seduta'),
-      'valore' => '—',
-      'nota' => t('nessuna in programma'),
-      'spenta' => TRUE,
-      'peso' => 30,
-    ],
-  ];
   if ($sedute === []) {
     return $nessuna;
   }
@@ -648,7 +650,7 @@ function psiphos_grapheion_sintesi(AccountInterface $account): array {
   if ($aperta) {
     return [
       'psiphos_seduta' => [
-        'titolo' => t('Seduta in corso'),
+        'titolo' => t('Riunione in corso'),
         'valore' => t('Adesso'),
         'nota' => $aperta->organo()->etichetta(),
         'attenzione' => TRUE,
@@ -661,8 +663,9 @@ function psiphos_grapheion_sintesi(AccountInterface $account): array {
     $quando = (int) $prossima->get('data_seduta')->value;
     return [
       'psiphos_seduta' => [
-        'titolo' => t('Prossima seduta'),
-        'valore' => $formattatore->format($quando, 'custom', 'D j M'),
+        'titolo' => t('Prossima riunione'),
+        // Come nella bozza: «Mar 13 gen».
+        'valore' => $formattatore->format($quando, 'custom', 'D j') . ' ' . mb_strtolower($formattatore->format($quando, 'custom', 'M')),
         'nota' => t('@organo · @ora', [
           '@organo' => $prossima->organo()->etichetta(),
           '@ora' => $formattatore->format($quando, 'custom', 'H:i'),
