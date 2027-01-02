@@ -639,129 +639,110 @@
   margin-bottom: 0.5em;
 }
 
-/* Le sedute dell'utente, sulla scrivania del personale.
+/* Le riunioni dell'utente, sulla Scrivania del personale: un elenco
+   leggero, come nella bozza. A sinistra il giorno e il mese, accanto il
+   nome dell'organo e sotto l'ora e la modalità. Solo la seduta in corso ha
+   dei bottoni, perché è l'unica su cui si agisce adesso; il resto si trova
+   aprendo la seduta.
 
-   I bottoni portano i propri colori — sfondo e testo dichiarati insieme, e
-   così anche al passaggio del mouse. Le classi dei temi dipingono l'uno e
-   lasciano l'altro al colore ereditato: il risultato è testo scuro su fondo
-   scuro, che si scopre solo passandoci sopra. */
+   I bottoni portano i propri colori: sfondo e testo dichiarati insieme, e
+   così anche al passaggio del mouse. */
 .psiphos-sedute {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  gap: 0.875rem;
 }
 
-/* Il colore del filetto accompagna lo stato, non lo comunica: l'intestazione
-   di ciascuna voce e il campo «Stato» lo dicono già a parole, e il filetto
-   della seduta in corso è anche il doppio degli altri. È la condizione che
-   rende ammissibile l'uso del colore (WCAG 1.4.1): mai da solo.
-
-   Il concluso è neutro e non rosso. Il rosso dice errore o pericolo, e una
-   seduta che si è conclusa regolarmente non è né l'uno né l'altro; per giunta
-   verde e rosso sono la coppia che il daltonismo più diffuso confonde, e
-   sarebbero proprio i due estremi dell'elenco. Verde, ambra e grigio restano
-   distinti anche a chi non separa il rosso dal verde. */
 .psiphos-sedute__voce {
-  --psiphos-accento: color-mix(in srgb, currentColor 45%, transparent);
-  border: 1px solid;
-  border-color: color-mix(in srgb, currentColor 25%, transparent);
-  border-inline-start: 4px solid var(--psiphos-accento);
-  padding: 0.6rem 0.8rem;
-  font-size: 0.9375rem;
-}
-
-/* La seduta in corso: filetto doppio, oltre al colore. */
-.psiphos-sedute__voce--rilievo {
-  --psiphos-accento: #1c7a44;
-  border-inline-start-width: 8px;
-}
-
-.psiphos-sedute__voce--convocata {
-  --psiphos-accento: #a86a05;
-}
-
-/* Le concluse restano leggibili ma non chiedono attenzione. */
-.psiphos-sedute__voce--conclusa {
-  --psiphos-accento: color-mix(in srgb, currentColor 40%, transparent);
-  font-size: 0.875rem;
-  color: color-mix(in srgb, currentColor 78%, transparent);
-}
-
-@media (prefers-color-scheme: dark) {
-  .psiphos-sedute__voce--rilievo {
-    --psiphos-accento: #4fb87a;
-  }
-
-  .psiphos-sedute__voce--convocata {
-    --psiphos-accento: #d69b34;
-  }
-}
-
-.psiphos-sedute__intestazione {
-  margin: 0 0 0.4rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  font-size: 0.8125em;
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem 0.75rem;
-  align-items: baseline;
+  gap: 0.875rem;
+  align-items: flex-start;
 }
 
-.psiphos-sedute__votazione {
-  text-transform: none;
-  letter-spacing: 0;
-  font-size: 1.1em;
+.psiphos-sedute__data {
+  flex: 0 0 3.5rem;
+  height: 3.75rem;
+  border-radius: 0.5rem;
+  background: #e8f0fa;
+  color: #003d7a;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.05;
 }
 
-/* Ogni dato con la propria etichetta: l'etichetta a sinistra, il valore
-   accanto, incolonnati perché l'occhio scorra la colonna dei valori. */
-.psiphos-sedute__dati {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 0.15rem 0.6rem;
-  margin: 0;
+.psiphos-sedute__giorno {
+  font-size: 1.375rem;
+  font-weight: 700;
 }
 
-.psiphos-sedute__dati dt {
-  font-weight: 400;
+.psiphos-sedute__mese {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+/* La seduta in corso: il riquadro della data è verde, e la riga lo dice
+   anche a parole, perché il colore non basta da solo (WCAG 1.4.1). */
+.psiphos-sedute__voce--rilievo .psiphos-sedute__data {
+  background: #e3f4e8;
+  color: #1e6b3a;
+}
+
+.psiphos-sedute__voce--conclusa {
   opacity: 0.75;
 }
 
-.psiphos-sedute__dati dt::after {
-  content: ':';
+.psiphos-sedute__voce--conclusa .psiphos-sedute__data {
+  background: #eef1f5;
+  color: #455468;
 }
 
-.psiphos-sedute__dati dd {
-  margin: 0;
-  font-weight: 600;
-}
-
-.psiphos-sedute__dati dd a {
-  color: inherit;
-}
-
-/* Data, organo e stato sono brevi e si leggono insieme, su una riga sola.
-   Il ritorno a capo li dispone in colonna solo dove non ci starebbero. */
-.psiphos-sedute__dati--riga {
+.psiphos-sedute__testo {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 0.35rem;
-  row-gap: 0.1rem;
-  margin-block-start: 0.15rem;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
 }
 
-.psiphos-sedute__dati--riga dt:not(:first-of-type) {
-  margin-inline-start: 0.9rem;
+.psiphos-sedute__titolo.psiphos-sedute__titolo,
+.psiphos-sedute__titolo.psiphos-sedute__titolo:link,
+.psiphos-sedute__titolo.psiphos-sedute__titolo:visited {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #1a2433;
+  text-decoration: none;
 }
 
-.psiphos-sedute__dati--riga dd {
-  white-space: nowrap;
+.psiphos-sedute__titolo:hover,
+.psiphos-sedute__titolo:focus {
+  text-decoration: underline;
+}
+
+/* Sulla Scrivania i collegamenti dei riquadri sono azzurri: il nome della
+   riunione invece è un titolo, scuro come nella bozza. */
+.dashboard .layout .block a.psiphos-sedute__titolo {
+  color: #1a2433;
+}
+
+.psiphos-sedute__dettaglio {
+  font-size: 0.875rem;
+  color: #455468;
+}
+
+.psiphos-sedute__ruolo {
+  font-size: 0.8125rem;
+  color: #455468;
+  font-style: italic;
+}
+
+.psiphos-sedute__adesso {
+  color: #1e6b3a;
+  font-weight: 700;
 }
 
 .psiphos-sedute__azioni {
@@ -769,17 +750,14 @@
   flex-wrap: wrap;
   gap: 0.4rem 0.5rem;
   align-items: center;
-  margin: 0.6rem 0 0;
+  margin: 0.4rem 0 0;
 }
 
 /* Il bottone secondario: contorno e testo dal colore del testo corrente, e
    all'inversione del passaggio del mouse i due si scambiano insieme.
 
    La classe è ripetuta per guadagnare specificità sui collegamenti del tema,
-   invece di pendere da un contenitore: il bottone dell'archivio sta fuori
-   dall'elenco, e con il contenitore come radice le regole non lo
-   raggiungevano — restava un collegamento nudo dove doveva esserci un
-   bottone. */
+   invece di pendere da un contenitore. */
 .psiphos-sedute__azione.psiphos-sedute__azione,
 .psiphos-sedute__azione.psiphos-sedute__azione:link,
 .psiphos-sedute__azione.psiphos-sedute__azione:visited {
@@ -846,42 +824,32 @@
   }
 }
 
-/* La chiusura del blocco: l'archivio è un'uscita, non una nota a piè di
-   pagina, e un'uscita si vede. */
+/* In fondo i collegamenti, come negli altri riquadri della Scrivania. */
 .psiphos-sedute__chiusura {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.4rem;
-  margin-block-start: 0.8rem;
-  text-align: center;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4rem 1.25rem;
+  margin-block-start: 1rem;
+  font-size: 0.9375rem;
+}
+
+.psiphos-sedute__chiusura a {
+  font-weight: 600;
 }
 
 .psiphos-sedute__eccedenti {
   margin: 0;
-  font-size: 0.875rem;
-  opacity: 0.8;
+  color: #455468;
 }
 
-/* I due comandi sulla stessa riga: convocare sta a sinistra perché è ciò che
-   si fa, consultare l'archivio a destra perché è ciò che si cerca. */
-.psiphos-sedute__comandi {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.4rem 0.5rem;
-}
-
-/* Il messaggio di blocco vuoto sta al centro, come i comandi che lo seguono:
-   senza voci non c'è colonna di testo a cui allinearlo a sinistra, e a filo
-   del bordo sembrerebbe un frammento rimasto lì. Il respiro laterale gli
-   impedisce di toccare i lati sugli schermi stretti. */
 .psiphos-sedute__vuoto {
-  margin: 0 0 0.4rem;
-  padding-inline: 0.8rem;
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  background: #f3f5f9;
+  color: #455468;
   font-size: 0.9375rem;
-  text-align: center;
-  text-wrap: balance;
 }
 
 /* Il bottone dell'archivio segue le regole degli altri — contorno, e

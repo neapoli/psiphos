@@ -150,13 +150,12 @@ EsitiBlocco::verifica(
 // si riferiscano: ogni valore porta la propria etichetta, e ogni voce dichiara
 // che cos'è.
 EsitiBlocco::verifica(
-  'ogni dato porta la propria etichetta',
-  str_contains($vistaDocente, '>Oggetto') && str_contains($vistaDocente, '>Organo')
-    && str_contains($vistaDocente, '>Stato')
+  'la voce mostra giorno e mese, come nella bozza della Scrivania',
+  str_contains($vistaDocente, 'psiphos-sedute__giorno') && str_contains($vistaDocente, 'psiphos-sedute__mese')
 );
 EsitiBlocco::verifica(
-  "e la voce dichiara di essere la prossima seduta",
-  str_contains($vistaDocente, 'Prossima seduta')
+  "e il nome dell'organo",
+  str_contains($vistaDocente, 'psiphos-sedute__titolo')
 );
 // Il colore del filetto accompagna lo stato ma non lo comunica: l'aggancio
 // deve esserci per il foglio di stile, e l'intestazione a parole deve restare.
@@ -165,23 +164,13 @@ EsitiBlocco::verifica(
   str_contains($vistaDocente, 'psiphos-sedute__voce--convocata')
 );
 
-echo "\n[3] Il collegamento video si apre a parte\n";
-// Chi lascia l'aula per aprire la videoconferenza esce dalla seduta, e la
-// presenza decade: il collegamento deve aprirsi in una scheda nuova.
+echo "\n[3] Il collegamento video sta con la seduta in corso\n";
+// Sulla Scrivania i bottoni sono solo della seduta in corso: prima il
+// collegamento video si trova aprendo la seduta.
 EsitiBlocco::verifica(
-  'il collegamento alla videoconferenza è offerto',
-  str_contains($vistaDocente, 'https://meet.example.test/collegio-di-prova')
+  'a seduta convocata la Scrivania non offre il collegamento video',
+  !str_contains($vistaDocente, 'https://meet.example.test/collegio-di-prova')
 );
-EsitiBlocco::verifica(
-  'e si apre in una scheda nuova, senza portarsi dietro la sessione',
-  str_contains($vistaDocente, 'target="_blank"') && str_contains($vistaDocente, 'rel="noopener noreferrer"')
-);
-$senzaVideo = $creaSeduta('Collegio senza video', [$utenti['docente']]);
-EsitiBlocco::verifica(
-  'dove la videoconferenza non è indicata non compare alcun collegamento',
-  substr_count($blocco($utenti['docente']), 'meet.example.test') === 1
-);
-$senzaVideo->delete();
 
 echo "\n[4] Il ruolo nella seduta è dichiarato\n";
 EsitiBlocco::verifica(
@@ -218,8 +207,18 @@ EsitiBlocco::verifica(
   !str_contains($vistaDocente, 'Votazione in corso')
 );
 EsitiBlocco::verifica(
-  "e l'intestazione dichiara che la seduta è in corso",
-  str_contains($vistaDocente, 'Seduta in corso')
+  'e la voce dichiara a parole che la seduta è in corso',
+  str_contains($vistaDocente, '>In corso<')
+);
+// Chi lascia l'aula per aprire la videoconferenza esce dalla seduta, e la
+// presenza decade: il collegamento deve aprirsi in una scheda nuova.
+EsitiBlocco::verifica(
+  'a seduta aperta il collegamento alla videoconferenza è offerto',
+  substr_count($vistaDocente, 'https://meet.example.test/collegio-di-prova') === 1
+);
+EsitiBlocco::verifica(
+  'e si apre in una scheda nuova, senza portarsi dietro la sessione',
+  str_contains($vistaDocente, 'target="_blank"') && str_contains($vistaDocente, 'rel="noopener noreferrer"')
 );
 
 $punto = PuntoOdg::create(['seduta' => $convocata->id(), 'numero' => 1, 'oggetto' => 'Approvazione del PTOF']);
@@ -315,11 +314,12 @@ EsitiBlocco::verifica(
   !str_contains($blocco($utenti['docente']), $percorsoVerbale)
 );
 
-echo "\n[9] Il blocco non si mostra a chi non partecipa\n";
+echo "\n[9] Il riquadro c'è per tutto il personale, le sedute solo per chi vi figura\n";
 $istanza = $gestoreBlocchi->createInstance('psiphos_sedute', []);
 EsitiBlocco::verifica(
-  'chi non ha alcun permesso di seduta non vede nemmeno il riquadro',
-  !$istanza->access($utenti['esterno'])
+  'anche chi non ha alcun permesso di seduta vede il riquadro, perché la Scrivania non cambi forma',
+  $istanza->access($utenti['esterno'])
+    && str_contains($blocco($utenti['esterno']), 'Nessuna riunione in programma')
 );
 EsitiBlocco::verifica(
   "chi ha i permessi ma non è in elenco vede il riquadro consentito e vuoto",
@@ -347,11 +347,11 @@ for ($indice = 1; $indice <= 8; $indice++) {
 $vista = $blocco($utenti['docente']);
 EsitiBlocco::verifica(
   'oltre il numero massimo le sedute non si stampano tutte',
-  substr_count($vista, '<li class="psiphos-sedute__voce') === 5
+  substr_count($vista, '<li class="psiphos-sedute__voce') === 3
 );
 EsitiBlocco::verifica(
   'e il blocco dichiara quante ne restano fuori',
-  str_contains($vista, 'non sono mostrate')
+  str_contains($vista, 'E altre ')
 );
 EsitiBlocco::verifica(
   'la seduta in corso resta in cima, per quante ne arrivino dopo',
@@ -368,7 +368,7 @@ EsitiBlocco::verifica(
 );
 EsitiBlocco::verifica(
   'alzando il limite compaiono tutte e l\'avviso sparisce',
-  !str_contains($blocco($utenti['docente'], ['voci_massime' => 40]), 'non sono mostrate')
+  !str_contains($blocco($utenti['docente'], ['voci_massime' => 40]), 'E altre ')
 );
 foreach ($aggiunte as $aggiunta) {
   $aggiunta->delete();
@@ -457,15 +457,9 @@ EsitiBlocco::verifica(
   str_contains($blocco($utenti['docente']), '/psiphos/le-mie-sedute')
 );
 EsitiBlocco::verifica(
-  "e vi rimanda con un bottone in chiusura, non con una nota a piè di pagina",
+  "e vi rimanda dai collegamenti in fondo al riquadro",
   str_contains($blocco($utenti['docente']), 'psiphos-sedute__chiusura')
-    && str_contains($blocco($utenti['docente']), 'psiphos-sedute__azione--archivio')
-);
-// Il bottone dell'archivio sta fuori dall'elenco: finché le regole pendevano
-// dal contenitore non lo raggiungevano, e restava un collegamento nudo.
-EsitiBlocco::verifica(
-  "il bottone dell'archivio porta la classe delle azioni, non solo la propria",
-  str_contains($blocco($utenti['docente']), 'psiphos-sedute__azione psiphos-sedute__azione--archivio')
+    && str_contains($blocco($utenti['docente']), 'Tutte le mie riunioni')
 );
 // La dashboard e' di un altro modulo, e il suo accesso dipende dall'esistenza
 // di una dashboard per quell'utente, non da un permesso: si verifica con
@@ -602,9 +596,9 @@ EsitiBlocco::verifica(
 EsitiBlocco::verifica(
   "i due comandi stanno sulla stessa riga, convocare prima dell'archivio",
   (static function (string $reso): bool {
-    $riga = strpos($reso, 'psiphos-sedute__comandi');
+    $riga = strpos($reso, 'psiphos-sedute__chiusura');
     $crea = strpos($reso, 'Convoca una seduta');
-    $archivio = strpos($reso, "Vai all'archivio");
+    $archivio = strpos($reso, 'Tutte le mie riunioni');
 
     return $riga !== FALSE && $crea !== FALSE && $riga < $crea
       && ($archivio === FALSE || $crea < $archivio);

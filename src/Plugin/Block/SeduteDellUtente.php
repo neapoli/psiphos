@@ -69,7 +69,7 @@ final class SeduteDellUtente extends BlockBase implements ContainerFactoryPlugin
       // Una scrivania non è un archivio. Con trenta sedute in elenco il
       // blocco smette di dire che cosa fare adesso, che è l'unica ragione
       // per cui sta su una scrivania.
-      'voci_massime' => 5,
+      'voci_massime' => 3,
     ] + parent::defaultConfiguration();
   }
 
@@ -102,12 +102,14 @@ final class SeduteDellUtente extends BlockBase implements ContainerFactoryPlugin
   }
 
   /**
-   * Il blocco si mostra a chi partecipa alle sedute, non a chiunque.
+   * Il blocco si mostra a tutto il personale autenticato.
+   *
+   * Sulla Scrivania i riquadri non si spostano: chi non partecipa ad alcuna
+   * seduta vede «Nessuna riunione in programma». Le sedute elencate restano
+   * comunque solo quelle in cui l'utente figura.
    */
   protected function blockAccess(AccountInterface $account): AccessResultInterface {
-    return AccessResult::allowedIfHasPermission($account, 'psiphos partecipare seduta')
-      ->orIf(AccessResult::allowedIfHasPermission($account, 'psiphos presiedere seduta'))
-      ->orIf(AccessResult::allowedIfHasPermission($account, 'psiphos verbalizzare'));
+    return AccessResult::allowedIf($account->isAuthenticated())->cachePerUser();
   }
 
   public function build(): array {
@@ -292,6 +294,18 @@ final class SeduteDellUtente extends BlockBase implements ContainerFactoryPlugin
       'stato' => $stato->value,
       'stato_etichetta' => $stato->etichetta(),
       'quando' => $this->quando($seduta, 'l j F Y, H:i'),
+      // Come nella bozza della Scrivania: il giorno e il mese nel riquadro
+      // della data, sotto il nome l'ora e la modalità.
+      'giorno' => $this->quando($seduta, 'j'),
+      'mese' => mb_strtolower($this->quando($seduta, 'M')),
+      'dettaglio' => implode(' · ', array_filter([
+        $this->quando($seduta, 'H:i'),
+        match ((string) $seduta->get('modalita')->value) {
+          'mista' => (string) $this->t('in presenza e a distanza'),
+          'distanza' => (string) $this->t('a distanza'),
+          default => '',
+        },
+      ])),
       'ruolo' => match (TRUE) {
         (int) ($seduta->get('presidente')->target_id ?? 0) === $identificativo => $this->t('Presiedi questa seduta'),
         (int) ($seduta->get('segretario')->target_id ?? 0) === $identificativo => $this->t('Verbalizzi questa seduta'),
