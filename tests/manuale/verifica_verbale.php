@@ -82,6 +82,7 @@ for ($indice = 1; $indice <= 5; $indice++) {
 }
 
 $seduta = Seduta::create([
+  'approvazione_verbale' => 'seduta_stante',
   'titolo' => ProvaPsiphos::titolo('Collegio dei docenti del 26 agosto'),
   'organo' => TipoOrgano::COLLEGIO_DOCENTI->value,
   'numero' => '1/2026-27',

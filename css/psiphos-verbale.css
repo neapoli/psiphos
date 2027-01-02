@@ -953,3 +953,13 @@
   cursor: pointer;
 }
 
+
+/* Verbale in lettura: non è ancora un atto, e chi lo legge lo deve sapere
+   prima di ogni altra cosa. */
+.psiphos-verbale__in-lettura {
+  border-inline-start: 0.3rem solid #a66300;
+  background: #fff6e5;
+  color: #1a2433;
+  padding: 0.6rem 0.9rem;
+  margin: 0 0 1rem;
+}

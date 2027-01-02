@@ -44,6 +44,8 @@ enum EventoAudit: string {
   case VOTO_RIFIUTATO = 'voto.rifiutato';
 
   case VERBALE_BOZZA = 'verbale.bozza';
+  case VERBALE_IN_APPROVAZIONE = 'verbale.in_approvazione';
+  case VERBALE_RIPORTATO_IN_BOZZA = 'verbale.riportato_in_bozza';
   case VERBALE_SIGILLATO = 'verbale.sigillato';
 
   case TRACCIATURE_TRONCATE = 'tracciature.troncate';
@@ -68,6 +70,8 @@ enum EventoAudit: string {
       self::VOTO_DEPOSITATO => (string) t('Scheda depositata'),
       self::VOTO_RIFIUTATO => (string) t('Deposito della scheda rifiutato'),
       self::VERBALE_BOZZA => (string) t('Bozza di verbale aperta'),
+      self::VERBALE_IN_APPROVAZIONE => (string) t("Verbale messo a disposizione per l'approvazione, estratti sigillati"),
+      self::VERBALE_RIPORTATO_IN_BOZZA => (string) t('Verbale riportato in bozza per una correzione'),
       self::VERBALE_SIGILLATO => (string) t('Verbale sigillato'),
       self::TRACCIATURE_TRONCATE => (string) t('Tracciature precedenti rimosse per scadenza dei termini di conservazione'),
     };

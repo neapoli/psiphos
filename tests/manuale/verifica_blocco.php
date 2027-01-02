@@ -101,6 +101,7 @@ foreach (['presidente', 'segretario', 'docente', 'estraneo', 'lettore', 'esterno
 /** Crea una seduta con i propri aventi diritto. */
 $creaSeduta = static function (string $oggetto, array $partecipanti, array $valori = []) use ($utenti): Seduta {
   $seduta = Seduta::create($valori + [
+    'approvazione_verbale' => 'seduta_stante',
     'titolo' => ProvaPsiphos::titolo($oggetto),
     'organo' => TipoOrgano::COLLEGIO_DOCENTI->value,
     'data_seduta' => \Drupal::time()->getRequestTime(),
@@ -433,6 +434,7 @@ EsitiBlocco::verifica(
   str_contains($archivio($utenti['segretario']), 'Segretario')
 );
 $convocataDaAltri = Seduta::create([
+  'approvazione_verbale' => 'seduta_stante',
   'titolo' => ProvaPsiphos::titolo('Consiglio della 3A'),
   'organo' => TipoOrgano::COLLEGIO_DOCENTI->value,
   'data_seduta' => $adesso,
@@ -654,6 +656,7 @@ EsitiBlocco::verifica(
 // dalla presenza.
 $erroriConvocazione = static function (string $modalita) use ($utenti): array {
   $seduta = Seduta::create([
+    'approvazione_verbale' => 'seduta_stante',
     'titolo' => ProvaPsiphos::titolo('Convocazione ' . $modalita),
     'organo' => TipoOrgano::COLLEGIO_DOCENTI->value,
     'data_seduta' => \Drupal::time()->getRequestTime(),

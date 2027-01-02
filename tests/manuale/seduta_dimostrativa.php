@@ -83,6 +83,7 @@ foreach ($anagrafica as $posizione => [$cognome, $nome]) {
 }
 
 $seduta = Seduta::create([
+  'approvazione_verbale' => 'seduta_stante',
   'titolo' => ProvaPsiphos::titolo('Collegio dei docenti — insediamento a.s. 2026/27'),
   'organo' => TipoOrgano::COLLEGIO_DOCENTI->value,
   'numero' => '1/2026-27',
@@ -282,7 +283,7 @@ $elencoVivo = [$ospite, ...array_slice($docenti, 0, 5)];
 
 /** Costituisce una seduta con i propri aventi diritto. */
 $costituisci = static function (array $valori, array $componenti): Seduta {
-  $seduta = Seduta::create($valori);
+  $seduta = Seduta::create($valori + ['approvazione_verbale' => 'seduta_stante']);
   $seduta->save();
   foreach ($componenti as $componente) {
     Presenza::create(['seduta' => $seduta->id(), 'utente' => $componente->id()])->save();

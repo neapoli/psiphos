@@ -151,21 +151,28 @@
       </p>
 
       <p>
-        <span class="psiphos-piede__voce">{{ 'Impronta del verbale (SHA-256)'|t }}</span>
+        <span class="psiphos-piede__voce">{{ dati.verbale.in_lettura ? 'Impronta del verbale messo in lettura (SHA-256)'|t : 'Impronta del verbale (SHA-256)'|t }}</span>
         <span class="psiphos-verbale__impronta">{{ dati.verbale.impronta_contenuto }}</span>
       </p>
 
       <p>
-        {{ 'Sigillato il @quando da @chi.'|t({
-          '@quando': dati.verbale.sigillato_il|psiphos_istante,
-          '@chi': dati.verbale.sigillato_da,
-        }) }}
+        {% if dati.verbale.in_lettura %}
+          {{ "Sigillato il @quando da @chi, quando il verbale è stato messo a disposizione per l'approvazione."|t({
+            '@quando': dati.verbale.sigillato_il|psiphos_istante,
+            '@chi': dati.verbale.sigillato_da,
+          }) }}
+        {% else %}
+          {{ 'Sigillato il @quando da @chi.'|t({
+            '@quando': dati.verbale.sigillato_il|psiphos_istante,
+            '@chi': dati.verbale.sigillato_da,
+          }) }}
+        {% endif %}
         {% if documento %}
           {{ "L'impronta di questo file e il formato di archiviazione sono registrati sulla delibera e nella sua esportazione strutturata: un documento non può contenere la propria impronta."|t }}
         {% endif %}
       </p>
     {% else %}
-      <p>{{ "Atto non ancora sigillato: si sigilla insieme al verbale della seduta e fino a quel momento resta una bozza, non conservabile e non pubblicabile."|t }}</p>
+      <p>{{ "Atto non ancora sigillato: si sigilla insieme al verbale della seduta, o quando il verbale è messo a disposizione per l'approvazione, e fino a quel momento resta una bozza, non conservabile e non pubblicabile."|t }}</p>
     {% endif %}
   </footer>
 

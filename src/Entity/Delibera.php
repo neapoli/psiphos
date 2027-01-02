@@ -275,6 +275,28 @@ class Delibera extends ContentEntityBase implements DeliberaInterface {
   }
 
   /**
+   * Campo che lega la delibera al verbale che approva.
+   *
+   * A sé perché l'aggiornamento che lo introduce nei siti esistenti lo
+   * installa da qui.
+   */
+  public static function campoApprovaVerbale(): BaseFieldDefinition {
+    return BaseFieldDefinition::create('entity_reference')
+      ->setLabel(t('Verbale da approvare'))
+      ->setDescription(t("Verbale di una seduta precedente che questa delibera approva. Approvata la delibera, il verbale si sigilla."))
+      ->setSetting('target_type', 'psiphos_verbale')
+      ->setDisplayConfigurable('view', TRUE);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function verbaleDaApprovare(): ?Verbale {
+    $verbale = $this->get('approva_verbale')->entity;
+    return $verbale instanceof Verbale ? $verbale : NULL;
+  }
+
+  /**
    * Vero se l'atto è già stato sigillato e non è più redigibile.
    */
   public function attoSigillato(): bool {
@@ -298,6 +320,17 @@ class Delibera extends ContentEntityBase implements DeliberaInterface {
         'Il passaggio allo stato "%s" richiede una motivazione scritta (§8 dell\'allegato tecnico).',
         $destinazione->value
       ));
+    }
+
+    // Si approva il testo che i componenti hanno letto. Se nel frattempo il
+    // verbale è tornato in bozza per una correzione, o è già sigillato, non
+    // c'è un testo in lettura da mettere ai voti.
+    $daApprovare = $this->verbaleDaApprovare();
+    if ($destinazione === StatoDelibera::IN_VOTAZIONE && $daApprovare !== NULL) {
+      $daApprovare = \Drupal::entityTypeManager()->getStorage('psiphos_verbale')->loadUnchanged($daApprovare->id());
+      if (!$daApprovare instanceof Verbale || !$daApprovare->inApprovazione()) {
+        throw new \LogicException((string) t("Il verbale da approvare non è in lettura: va prima messo a disposizione dei componenti dal segretario della seduta a cui si riferisce."));
+      }
     }
 
     $this->set('stato', $destinazione->value);
@@ -342,6 +375,13 @@ class Delibera extends ContentEntityBase implements DeliberaInterface {
     }
 
     if ($this->isNew() || !isset($this->original)) {
+      // La ripetizione di una votazione annullata approva lo stesso verbale
+      // dell'originale: senza, l'approvazione ripetuta non sigillerebbe nulla.
+      $originale = $this->ripetizioneDi();
+      if ($this->get('approva_verbale')->isEmpty() && $originale instanceof self && !$originale->get('approva_verbale')->isEmpty()) {
+        $this->set('approva_verbale', $originale->get('approva_verbale')->target_id);
+      }
+
       $this->validaScheda();
       return;
     }
@@ -535,6 +575,8 @@ class Delibera extends ContentEntityBase implements DeliberaInterface {
       ->setDisplayOptions('form', ['type' => 'entity_reference_autocomplete', 'weight' => 12])
       ->setDisplayConfigurable('form', TRUE)
       ->setDisplayConfigurable('view', TRUE);
+
+    $campi['approva_verbale'] = self::campoApprovaVerbale();
 
     $campi['oggetto'] = BaseFieldDefinition::create('string')
       ->setLabel(t('Oggetto dell\'atto'))

@@ -12,6 +12,9 @@
  * - dati: struttura canonica della seduta.
  * - documento: TRUE quando la resa è destinata al PDF.
  * - sigillato: TRUE quando il verbale non è più modificabile.
+ * - in_lettura: TRUE quando il verbale è a disposizione dei componenti, in
+ *   attesa di approvazione.
+ * - in_lettura_dal: marca temporale della messa a disposizione.
  * - estratti: collegamenti agli estratti di delibera, per identificativo.
  * - azioni: collegamenti operativi, assenti nella resa destinata al PDF.
  */
@@ -26,6 +29,15 @@
     <ul class="psiphos-azioni psiphos-azioni--testata">
       {% for azione in azioni %}<li>{{ azione }}</li>{% endfor %}
     </ul>
+  {% endif %}
+
+  {# Chi legge un verbale in lettura deve sapere che non è ancora un atto:
+     l'avviso sta in cima, prima di qualunque contenuto. #}
+  {% if in_lettura %}
+    <p class="psiphos-verbale__in-lettura" role="note">
+      <strong>{{ 'Bozza non ancora approvata.'|t }}</strong>
+      {{ "Messa a disposizione dei componenti il @quando per l'approvazione nella seduta successiva: fino ad allora non è un atto, e il verbale si sigilla dopo l'approvazione."|t({'@quando': in_lettura_dal|psiphos_marca}) }}
+    </p>
   {% endif %}
 
   {% include '@psiphos/psiphos-carta-intestata.html.twig' with {carta: dati.metadati.intestazione} only %}
@@ -323,6 +335,19 @@
       <span class="psiphos-verbale__impronta">{{ dati.metadati.identificativo }}</span>
     </p>
 
+    {% if dati.approvazione %}
+      <p>
+        {% if dati.approvazione.numero_delibera %}
+          {{ 'Approvato nella seduta del @seduta con delibera n. @numero.'|t({
+            '@seduta': dati.approvazione.seduta_del|psiphos_istante,
+            '@numero': dati.approvazione.numero_delibera,
+          }) }}
+        {% else %}
+          {{ 'Approvato nella seduta del @seduta.'|t({'@seduta': dati.approvazione.seduta_del|psiphos_istante}) }}
+        {% endif %}
+      </p>
+    {% endif %}
+
     {% if sigillato %}
       <p>
         <span class="psiphos-piede__voce">{{ 'Impronta del contenuto (SHA-256)'|t }}</span>
@@ -347,6 +372,8 @@
           {{ "L'impronta di questo file e il formato di archiviazione sono registrati sul verbale e nella sua esportazione strutturata: un documento non può contenere la propria impronta."|t }}
         {% endif %}
       </p>
+    {% elseif in_lettura %}
+      <p>{{ "Bozza in lettura, non sigillata: il documento non è ancora conservabile. Gli estratti delle delibere sono già sigillati."|t }}</p>
     {% else %}
       <p>{{ 'Bozza non sigillata: il documento non è ancora conservabile.'|t }}</p>
     {% endif %}

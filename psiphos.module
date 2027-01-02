@@ -68,6 +68,8 @@ function psiphos_theme(): array {
         'documento' => FALSE,
         'sigillato' => FALSE,
         'sigillante' => '',
+        'in_lettura' => FALSE,
+        'in_lettura_dal' => NULL,
         'estratti' => [],
         'azioni' => [],
       ],
@@ -176,6 +178,8 @@ function template_preprocess_psiphos_seduta(array &$variabili): void {
 function template_preprocess_psiphos_verbale(array &$variabili): void {
   $verbale = $variabili['verbale'];
   $variabili['sigillato'] = $verbale instanceof \Drupal\psiphos\Entity\Verbale && $verbale->sigillato();
+  $variabili['in_lettura'] = $verbale instanceof \Drupal\psiphos\Entity\Verbale && $verbale->inApprovazione();
+  $variabili['in_lettura_dal'] = $variabili['in_lettura'] ? (int) $verbale->get('in_approvazione_il')->value : NULL;
 
   $variabili['sigillante'] = $verbale instanceof \Drupal\psiphos\Entity\Verbale
     ? \Drupal\psiphos\Nominativo::perUtente($verbale->get('sigillato_da')->entity)
@@ -263,6 +267,18 @@ function psiphos_psiphos_seduta_insert(EntityInterface $entity): void {
     0,
     ['oggetto' => (string) $entity->label(), 'organo' => $entity->organo()->value]
   );
+
+  // Il Collegio apre la seduta con l'approvazione del verbale della
+  // precedente: il punto si aggiunge da sé, già compilato.
+  assert($entity instanceof Seduta);
+  $punti = \Drupal::service('psiphos.approvazione_verbali')->proponiAllaConvocazione($entity);
+  if ($punti !== [] && PHP_SAPI !== 'cli') {
+    \Drupal::messenger()->addStatus(\Drupal::translation()->formatPlural(count($punti),
+      "All'ordine del giorno è stato aggiunto il punto «@oggetto», con la sua delibera: il verbale della seduta precedente è in lettura in attesa di approvazione.",
+      "All'ordine del giorno sono stati aggiunti @count punti di approvazione dei verbali delle sedute precedenti, ciascuno con la sua delibera.",
+      ['@oggetto' => $punti[0]->label()]
+    ));
+  }
 }
 
 /**
@@ -384,6 +400,11 @@ function psiphos_psiphos_delibera_update(EntityInterface $entity): void {
     (int) $entity->id(),
     $contesto
   );
+
+  // Approvato il verbale di una seduta precedente, quel verbale si sigilla.
+  if ($evento === EventoAudit::DELIBERA_CHIUSA && $entity->verbaleDaApprovare() !== NULL) {
+    \Drupal::service('psiphos.verbalizzazione')->registraApprovazione($entity, \Drupal::currentUser());
+  }
 }
 
 /**
@@ -403,11 +424,29 @@ function psiphos_psiphos_verbale_update(EntityInterface $entity): void {
   assert($entity instanceof Verbale);
   $precedente = $entity->original ?? NULL;
 
-  if ($precedente === NULL || $entity->stato() !== StatoVerbale::SIGILLATO) {
+  if ($precedente === NULL || $precedente->get('stato')->value === $entity->get('stato')->value) {
     return;
   }
 
-  if ($precedente->get('stato')->value === StatoVerbale::SIGILLATO->value) {
+  if ($entity->stato() === StatoVerbale::IN_APPROVAZIONE) {
+    \Drupal::service('psiphos.registro_audit')->annota(
+      EventoAudit::VERBALE_IN_APPROVAZIONE,
+      (int) ($entity->get('seduta')->target_id ?? 0),
+      0,
+      ['impronta_atti' => (string) $entity->get('impronta_atti')->value]
+    );
+    return;
+  }
+
+  if ($entity->stato() === StatoVerbale::BOZZA) {
+    \Drupal::service('psiphos.registro_audit')->annota(
+      EventoAudit::VERBALE_RIPORTATO_IN_BOZZA,
+      (int) ($entity->get('seduta')->target_id ?? 0)
+    );
+    return;
+  }
+
+  if ($entity->stato() !== StatoVerbale::SIGILLATO) {
     return;
   }
 
@@ -419,6 +458,7 @@ function psiphos_psiphos_verbale_update(EntityInterface $entity): void {
       'formato' => (string) $entity->get('formato')->value,
       'impronta_contenuto' => (string) $entity->get('impronta_contenuto')->value,
       'impronta_documento' => (string) $entity->get('impronta_pdf')->value,
+      'approvato_con' => (int) ($entity->get('approvato_con')->target_id ?? 0),
     ]
   );
 }

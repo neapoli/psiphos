@@ -137,7 +137,7 @@ final class CostruttoreVerbale {
   public function strutturaCanonica(SedutaInterface $seduta, ?Verbale $verbale = NULL): array {
     $aventiDiritto = $seduta->aventiDirittoAllApertura() ?? $seduta->numeroAventiDiritto();
 
-    return [
+    $struttura = [
       'formato' => self::FORMATO,
       'metadati' => [
         'identificativo' => $seduta->uuid(),
@@ -187,6 +187,24 @@ final class CostruttoreVerbale {
       'svolgimento' => $verbale === NULL ? '' : $this->testo($verbale->get('testo')->value),
       'svolgimento_formato' => $verbale === NULL ? '' : $this->formato($verbale->get('testo')),
     ];
+
+    // Il verbale approvato nella seduta successiva dice da quale seduta e con
+    // quale delibera. La chiave compare solo allora: i verbali sigillati
+    // seduta stante restano identici a prima e continuano a verificare.
+    $approvazione = $verbale?->approvatoCon();
+    if ($approvazione !== NULL) {
+      $sedutaApprovazione = $approvazione->seduta();
+      $struttura['approvazione'] = [
+        'delibera' => $approvazione->uuid(),
+        'numero_delibera' => trim((string) $approvazione->get('numero_delibera')->value),
+        'approvato_il' => $this->istante($approvazione->get('chiusa_il')->value),
+        'seduta' => $sedutaApprovazione?->uuid() ?? '',
+        'seduta_numero' => $sedutaApprovazione === NULL ? '' : (string) $sedutaApprovazione->get('numero')->value,
+        'seduta_del' => $sedutaApprovazione === NULL ? '' : $this->istante($sedutaApprovazione->get('data_seduta')->value),
+      ];
+    }
+
+    return $struttura;
   }
 
   /**

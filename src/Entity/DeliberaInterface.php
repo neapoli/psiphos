@@ -112,6 +112,11 @@ interface DeliberaInterface extends ContentEntityInterface, EntityChangedInterfa
   public function attoSigillato(): bool;
 
   /**
+   * Verbale di una seduta precedente che la delibera approva, se c'è.
+   */
+  public function verbaleDaApprovare(): ?Verbale;
+
+  /**
    * Delibera annullata di cui questa costituisce ripetizione, se esiste.
    */
   public function ripetizioneDi(): ?DeliberaInterface;

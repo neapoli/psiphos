@@ -58,6 +58,12 @@ class ContenutoSedutaForm extends ContentEntityForm {
       $form['url_videoconferenza']['#states']['invisible'] = $inPresenza;
     }
 
+    // Senza una scelta vale la prassi dell'organo: l'opzione vuota lo dice,
+    // invece di un «Nessuno» che farebbe pensare a un verbale mai approvato.
+    if (isset($form['approvazione_verbale']['widget']['#options']['_none'])) {
+      $form['approvazione_verbale']['widget']['#options']['_none'] = $this->t("Secondo la prassi dell'organo: il Collegio nella seduta successiva, gli altri seduta stante");
+    }
+
     if (isset($form['riferimento_regolamento'])) {
       $form['riferimento_regolamento']['#states']['invisible'] = $inPresenza;
       $form['riferimento_regolamento']['widget'][0]['value']['#states']['required'] = [

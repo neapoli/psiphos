@@ -530,3 +530,30 @@ function psiphos_update_10009(): string {
     '@ristretti' => $ristretti === [] ? (string) t('nessun ruolo') : implode(', ', $ristretti),
   ]);
 }
+
+/**
+ * Introduce l'approvazione del verbale nella seduta successiva.
+ */
+function psiphos_update_10010(): string {
+  $gestore = \Drupal::entityDefinitionUpdateManager();
+
+  $gestore->installFieldStorageDefinition(
+    'approvazione_verbale',
+    'psiphos_seduta',
+    'psiphos',
+    \Drupal\psiphos\Entity\Seduta::campoApprovazioneVerbale()
+  );
+
+  $gestore->installFieldStorageDefinition(
+    'approva_verbale',
+    'psiphos_delibera',
+    'psiphos',
+    \Drupal\psiphos\Entity\Delibera::campoApprovaVerbale()
+  );
+
+  foreach (\Drupal\psiphos\Entity\Verbale::campiApprovazione() as $nome => $definizione) {
+    $gestore->installFieldStorageDefinition($nome, 'psiphos_verbale', 'psiphos', $definizione);
+  }
+
+  return (string) t("Il verbale del Collegio dei docenti si approva ora nella seduta successiva: finita la redazione il segretario lo mette a disposizione, i componenti lo leggono, gli estratti delle delibere si sigillano subito e il verbale si sigilla con l'approvazione. Alla convocazione di un Collegio il punto di approvazione si aggiunge da sé. Per consigli e GLO vale l'approvazione seduta stante, come finora; la si può cambiare per ogni seduta. I verbali già sigillati non cambiano; le bozze del Collegio ancora aperte seguono il nuovo percorso.");
+}

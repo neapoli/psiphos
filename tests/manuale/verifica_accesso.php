@@ -69,6 +69,7 @@ foreach (['tre_a', 'tre_b', 'presidente', 'segreteria'] as $nome) {
 /** Costituisce un organo, lo conduce fino al verbale e lo sigilla. */
 $organo = static function (string $oggetto, string $tipo, array $componenti) use ($utenti, $verbalizzazione): array {
   $seduta = Seduta::create([
+    'approvazione_verbale' => 'seduta_stante',
     'titolo' => ProvaPsiphos::titolo($oggetto),
     'organo' => $tipo,
     'data_seduta' => \Drupal::time()->getRequestTime(),

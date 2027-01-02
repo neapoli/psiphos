@@ -81,14 +81,16 @@ final class CostruttoreAtto {
       $prevalenti[] = (string) $elemento->value;
     }
 
-    return [
+    $riferimento = $this->riferimentoAlVerbale($verbale);
+
+    $struttura = [
       'formato' => self::FORMATO,
       'metadati' => [
         'identificativo' => $delibera->uuid(),
         // Come per il verbale: senza questi metadati il versamento in
         // conservazione viene respinto.
         'tipologia_documentale' => 'Estratto di deliberazione di organo collegiale',
-        'data_chiusura' => $verbale === NULL ? '' : $this->istante($verbale->get('sigillato_il')->value),
+        'data_chiusura' => $riferimento['sigillato_il'],
         'modalita_formazione' => 'Generazione da base di dati',
         'soggetto_produttore' => (string) $this->configurazione->get('system.site')->get('name'),
         // L'intestazione entra nell'atto e vi resta congelata: un atto porta
@@ -148,10 +150,52 @@ final class CostruttoreAtto {
       // tratto, e con quale impronta quella seduta è stata sigillata.
       'verbale' => [
         'identificativo' => $verbale?->uuid() ?? '',
-        'impronta_contenuto' => $verbale === NULL ? '' : (string) $verbale->get('impronta_contenuto')->value,
-        'sigillato_il' => $verbale === NULL ? '' : $this->istante($verbale->get('sigillato_il')->value),
-        'sigillato_da' => $verbale === NULL ? '' : Nominativo::perUtente($verbale->get('sigillato_da')->entity),
+        'impronta_contenuto' => $riferimento['impronta'],
+        'sigillato_il' => $riferimento['sigillato_il'],
+        'sigillato_da' => $riferimento['sigillato_da'],
       ],
+    ];
+
+    // Estratto sigillato quando il verbale è andato in lettura, prima della
+    // sua approvazione: lo dichiara, e l'impronta è quella del verbale di
+    // quel momento. La chiave compare solo in questo caso, così gli estratti
+    // sigillati insieme al verbale restano identici a prima e continuano a
+    // verificare.
+    if ($riferimento['in_lettura']) {
+      $struttura['verbale']['in_lettura'] = TRUE;
+    }
+
+    return $struttura;
+  }
+
+  /**
+   * Il verbale come l'estratto lo richiama.
+   *
+   * Se gli estratti sono stati sigillati con la messa in lettura, valgono i
+   * dati di quel momento, che non cambiano più; altrimenti quelli del sigillo
+   * del verbale.
+   *
+   * @return array{impronta: string, sigillato_il: string, sigillato_da: string, in_lettura: bool}
+   */
+  private function riferimentoAlVerbale(?Verbale $verbale): array {
+    if ($verbale === NULL) {
+      return ['impronta' => '', 'sigillato_il' => '', 'sigillato_da' => '', 'in_lettura' => FALSE];
+    }
+
+    if (!$verbale->get('atti_sigillati_il')->isEmpty()) {
+      return [
+        'impronta' => (string) $verbale->get('impronta_atti')->value,
+        'sigillato_il' => $this->istante($verbale->get('atti_sigillati_il')->value),
+        'sigillato_da' => Nominativo::perUtente($verbale->get('atti_sigillati_da')->entity),
+        'in_lettura' => TRUE,
+      ];
+    }
+
+    return [
+      'impronta' => (string) $verbale->get('impronta_contenuto')->value,
+      'sigillato_il' => $this->istante($verbale->get('sigillato_il')->value),
+      'sigillato_da' => Nominativo::perUtente($verbale->get('sigillato_da')->entity),
+      'in_lettura' => FALSE,
     ];
   }
 

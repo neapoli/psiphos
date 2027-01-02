@@ -67,10 +67,12 @@ final class VerbaleAccessControlHandler extends EntityAccessControlHandler imple
 
     $esito = match ($operation) {
       // Il verbale sigillato è un atto: si consulta con il permesso di
-      // consultare i verbali. La bozza no, perché documenta una seduta di
-      // cui non si è ancora chiusa la redazione.
-      'view' => $entity->sigillato()
-        ? $this->accessoAllaConsultazione($seduta, $account)
+      // consultare i verbali. Lo stesso vale per quello in lettura, che i
+      // componenti devono poter leggere prima di approvarlo. La bozza no,
+      // perché documenta una seduta di cui non si è ancora chiusa la
+      // redazione.
+      'view' => $entity->stato()->consultabile()
+        ? $this->accessoAllaConsultazione($seduta, $account)->orIf($this->accessoAllaRedazione($entity, $account))
         : $this->accessoAllaRedazione($entity, $account),
       'update' => $this->accessoAllaRedazione($entity, $account),
       default => AccessResult::neutral(),

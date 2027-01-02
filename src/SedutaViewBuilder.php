@@ -271,6 +271,21 @@ final class SedutaViewBuilder extends EntityViewBuilder {
 
     }
 
+    // Verbali di sedute precedenti in lettura: li si approva qui. Per il
+    // Collegio il punto si aggiunge già alla convocazione, per gli altri
+    // organi lo si sceglie, perché il tipo di organo non dice di quale classe
+    // si tratti.
+    if ($seduta->stato() === StatoSeduta::CONVOCATA
+      && $seduta->access('update')
+      && \Drupal::service('psiphos.approvazione_verbali')->inAttesa($seduta) !== []) {
+      $azioni[] = Link::createFromRoute(
+        $this->t("Aggiungi l'approvazione di un verbale precedente"),
+        'psiphos.seduta.approvazione_verbali',
+        ['psiphos_seduta' => $seduta->id()],
+        ['attributes' => ['class' => ['button']]]
+      );
+    }
+
     if ($seduta->stato() !== StatoSeduta::CONVOCATA || $seduta->access('update')) {
       // L'ingresso in aula è l'azione principale della pagina durante una
       // seduta: si distingue dalle altre, che sono di redazione.

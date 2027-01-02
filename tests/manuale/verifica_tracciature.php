@@ -81,6 +81,7 @@ $usaSessione('sessione-presidente');
 
 echo "\n[1] Il procedimento lascia traccia\n";
 $seduta = Seduta::create([
+  'approvazione_verbale' => 'seduta_stante',
   'titolo' => ProvaPsiphos::titolo('Collegio tracciato'),
   'organo' => TipoOrgano::COLLEGIO_DOCENTI->value,
   'data_seduta' => \Drupal::time()->getRequestTime(),
@@ -186,6 +187,7 @@ EsitiTracciature::verifica('tutte le tracciature verificate', $catena['tracciatu
 
 // Seconda seduta, per accertare l'indipendenza delle catene.
 $altraSeduta = Seduta::create([
+  'approvazione_verbale' => 'seduta_stante',
   'titolo' => ProvaPsiphos::titolo('Consiglio di classe tracciato'),
   'organo' => TipoOrgano::CONSIGLIO_CLASSE->value,
   'data_seduta' => \Drupal::time()->getRequestTime(),

@@ -48,7 +48,10 @@ final class VerbaleController extends ControllerBase {
       $verbale = $this->verbalizzazione->perSeduta($psiphos_seduta);
     }
 
-    return $verbale->sigillato()
+    // Chi redige va alla redazione finché il verbale non è sigillato: anche
+    // in lettura, perché è da lì che lo riporta in bozza. Gli altri lo
+    // leggono.
+    return $verbale->sigillato() || !$this->puoVerbalizzare($psiphos_seduta)
       ? $this->redirect('entity.psiphos_verbale.canonical', ['psiphos_verbale' => $verbale->id()])
       : $this->redirect('entity.psiphos_verbale.edit_form', ['psiphos_verbale' => $verbale->id()]);
   }

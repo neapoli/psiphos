@@ -289,3 +289,18 @@ psiphos.documentazione.modello:
     _permission: 'administer psiphos'
     documento: '[a-z0-9-]+'
     modello: '[a-z0-9-]*'
+
+# Aggiunge all'ordine del giorno l'approvazione del verbale di una seduta
+# precedente dello stesso organo. Per il Collegio il punto si aggiunge da sé
+# alla convocazione; per gli altri organi lo si sceglie qui.
+psiphos.seduta.approvazione_verbali:
+  path: '/admin/content/psiphos/seduta/{psiphos_seduta}/approvazione-verbali'
+  defaults:
+    _form: '\Drupal\psiphos\Form\ApprovazioneVerbaliForm'
+    _title: 'Approvazione dei verbali precedenti'
+  options:
+    parameters:
+      psiphos_seduta:
+        type: 'entity:psiphos_seduta'
+  requirements:
+    _entity_access: 'psiphos_seduta.update'

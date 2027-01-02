@@ -15,6 +15,8 @@ use Drupal\file\FileRepositoryInterface;
 use Drupal\psiphos\Entity\DeliberaInterface;
 use Drupal\psiphos\Entity\SedutaInterface;
 use Drupal\psiphos\Entity\Verbale;
+use Drupal\psiphos\Enum\EsitoDelibera;
+use Drupal\psiphos\Enum\StatoDelibera;
 use Drupal\psiphos\Enum\StatoSeduta;
 use Drupal\psiphos\Enum\StatoVerbale;
 
@@ -109,6 +111,118 @@ final class Verbalizzazione {
       return ['ammesso' => FALSE, 'motivo' => (string) t('Il verbale non è collegato ad alcuna seduta.')];
     }
 
+    // Dove l'organo approva il verbale nella seduta successiva, il sigillo
+    // viene dopo l'approvazione: prima i componenti lo leggono, poi lo
+    // approvano, e solo allora diventa un atto.
+    if ($seduta->approvazioneNellaSuccessiva()) {
+      if (!$verbale->inApprovazione()) {
+        return [
+          'ammesso' => FALSE,
+          'motivo' => (string) t("Questo verbale si approva nella seduta successiva: va prima messo a disposizione dei componenti, che lo leggono prima di approvarlo. Il sigillo viene dopo l'approvazione."),
+        ];
+      }
+
+      if (!$this->approvato($verbale)) {
+        return [
+          'ammesso' => FALSE,
+          'motivo' => (string) t("Il verbale è in lettura: si sigilla dopo l'approvazione nella seduta successiva."),
+        ];
+      }
+    }
+
+    return $this->condizioniDiChiusura($seduta);
+  }
+
+  /**
+   * Vero se il verbale può essere messo a disposizione per l'approvazione.
+   *
+   * @return array{ammesso: bool, motivo: string}
+   */
+  public function mettibileInApprovazione(Verbale $verbale): array {
+    $seduta = $this->sedutaDi($verbale);
+
+    if ($seduta === NULL) {
+      return ['ammesso' => FALSE, 'motivo' => (string) t('Il verbale non è collegato ad alcuna seduta.')];
+    }
+
+    if ($verbale->stato() !== StatoVerbale::BOZZA) {
+      return ['ammesso' => FALSE, 'motivo' => (string) t('Il verbale non è una bozza.')];
+    }
+
+    if (!$seduta->approvazioneNellaSuccessiva()) {
+      return ['ammesso' => FALSE, 'motivo' => (string) t('Questo verbale si approva seduta stante: si sigilla direttamente.')];
+    }
+
+    return $this->condizioniDiChiusura($seduta);
+  }
+
+  /**
+   * Vero se il verbale in lettura può tornare in bozza per essere corretto.
+   *
+   * @return array{ammesso: bool, motivo: string}
+   */
+  public function riportabileInBozza(Verbale $verbale): array {
+    if (!$verbale->inApprovazione()) {
+      return ['ammesso' => FALSE, 'motivo' => (string) t('Il verbale non è in lettura.')];
+    }
+
+    if ($this->approvato($verbale)) {
+      return ['ammesso' => FALSE, 'motivo' => (string) t("Il verbale è già stato approvato: resta da sigillare, e una correzione richiede un verbale di rettifica.")];
+    }
+
+    foreach ($this->delibereDiApprovazione($verbale) as $delibera) {
+      if (in_array($delibera->stato(), [StatoDelibera::IN_VOTAZIONE, StatoDelibera::SOSPESA], TRUE)) {
+        return ['ammesso' => FALSE, 'motivo' => (string) t("L'approvazione del verbale è in votazione: finché l'urna è aperta il testo non si può cambiare.")];
+      }
+    }
+
+    return ['ammesso' => TRUE, 'motivo' => ''];
+  }
+
+  /**
+   * Delibere, di qualunque seduta, che approvano il verbale.
+   *
+   * @return array<int, \Drupal\psiphos\Entity\DeliberaInterface>
+   */
+  public function delibereDiApprovazione(Verbale $verbale): array {
+    if ($verbale->isNew()) {
+      return [];
+    }
+
+    $archivio = $this->gestoreEntita->getStorage('psiphos_delibera');
+    $identificativi = $archivio->getQuery()
+      ->accessCheck(FALSE)
+      ->condition('approva_verbale', $verbale->id())
+      ->sort('id')
+      ->execute();
+
+    return array_values(array_filter(
+      $archivio->loadMultiple($identificativi),
+      static fn ($delibera): bool => $delibera instanceof DeliberaInterface
+    ));
+  }
+
+  /**
+   * Vero se l'organo ha approvato il verbale.
+   */
+  public function approvato(Verbale $verbale): bool {
+    $delibera = $verbale->approvatoCon();
+
+    return $delibera !== NULL
+      && $delibera->daFormalizzare()
+      && $delibera->esito() === EsitoDelibera::APPROVATA;
+  }
+
+  /**
+   * Condizioni comuni a sigillo e messa in lettura.
+   *
+   * In entrambi i casi gli estratti di delibera si sigillano, e con loro ciò
+   * che la seduta ha deliberato: la seduta dev'essere chiusa e gli atti
+   * completi.
+   *
+   * @return array{ammesso: bool, motivo: string}
+   */
+  private function condizioniDiChiusura(SedutaInterface $seduta): array {
     if ($seduta->stato() !== StatoSeduta::CHIUSA) {
       return [
         'ammesso' => FALSE,
@@ -124,6 +238,9 @@ final class Verbalizzazione {
     // dispositivo non dice che cosa l'organo ha deliberato.
     $incomplete = [];
     foreach ($this->delibereDaFormalizzare($seduta) as $delibera) {
+      if ($delibera->attoSigillato()) {
+        continue;
+      }
       $lacune = $delibera->descrizioneLacune();
       if ($lacune !== '') {
         $incomplete[] = (string) t('«@quesito»: @lacune', [
@@ -136,7 +253,7 @@ final class Verbalizzazione {
     if ($incomplete !== []) {
       return [
         'ammesso' => FALSE,
-        'motivo' => (string) t('Alcune delibere non sono ancora redatte come atti e vanno completate prima del sigillo. @elenco.', [
+        'motivo' => (string) t('Alcune delibere non sono ancora redatte come atti e vanno completate prima di sigillarne gli estratti. @elenco.', [
           '@elenco' => implode('; ', $incomplete),
         ]),
       ];
@@ -207,40 +324,11 @@ final class Verbalizzazione {
     // salvare a coppie lascerebbe, se la generazione del terzo estratto non
     // riesce, due delibere sigillate dentro un verbale che non lo è: una
     // seduta a metà fra due stati, e nessuno dei due documentabile.
-    $atti = [];
-    foreach ($this->delibereDaFormalizzare($seduta) as $delibera) {
-      // Come per il verbale: si serializza una volta, si conservano i byte e
-      // il documento si genera da quelli. L'assegnazione precede la
-      // generazione perché il documento è la fotografia dell'atto sigillato,
-      // e prodotto sullo stato precedente si porterebbe dentro la dicitura di
-      // bozza. Non altera il calcolo: l'impronta è presa sulla struttura
-      // canonica, che non la contiene.
-      $conservataAtto = $this->costruttoreAtto->serializza(
-        $this->costruttoreAtto->strutturaCanonica($delibera, $verbale)
-      );
-      $delibera->set('contenuto', $conservataAtto)
-        ->set('impronta_atto', hash('sha256', $conservataAtto));
-
-      $atti[] = [
-        'delibera' => $delibera,
-        'documento' => $this->conservazione->produci($this->documentoAttoHtml($delibera, $verbale)),
-      ];
-    }
+    $atti = $this->preparaAtti($seduta, $verbale);
 
     $documento = $this->conservazione->produci($this->documentoHtml($verbale));
 
-    foreach ($atti as $atto) {
-      $delibera = $atto['delibera'];
-      $file = $this->salvaDocumento(
-        self::CARTELLA_DELIBERE,
-        sprintf('delibera-%s.pdf', $delibera->uuid()),
-        $atto['documento']['contenuto']
-      );
-      $delibera->set('impronta_documento', $atto['documento']['impronta'])
-        ->set('formato', $atto['documento']['formato'])
-        ->set('documento', $file->id())
-        ->save();
-    }
+    $this->scriviAtti($atti);
 
     $file = $this->salvaDocumento(
       self::CARTELLA_VERBALI,
@@ -260,6 +348,155 @@ final class Verbalizzazione {
     $seduta->transitaA(StatoSeduta::VERBALIZZATA)->save();
 
     return $verbale;
+  }
+
+  /**
+   * Mette il verbale a disposizione dei componenti per l'approvazione.
+   *
+   * Il testo si blocca e i componenti lo possono leggere. Gli estratti di
+   * delibera si sigillano adesso, senza attendere l'approvazione: le
+   * delibere hanno effetto da subito e la segreteria ne ha bisogno, mentre
+   * la seduta successiva può essere settimane dopo.
+   *
+   * @throws \RuntimeException
+   */
+  public function mettiInApprovazione(Verbale $verbale, AccountInterface $chi): Verbale {
+    $ammissibilita = $this->mettibileInApprovazione($verbale);
+    if (!$ammissibilita['ammesso']) {
+      throw new \RuntimeException($ammissibilita['motivo']);
+    }
+
+    $seduta = $this->sedutaDi($verbale);
+    $adesso = $this->orologio->getRequestTime();
+
+    $verbale->set('stato', StatoVerbale::IN_APPROVAZIONE->value)
+      ->set('in_approvazione_il', $adesso)
+      ->set('in_approvazione_da', $chi->id());
+
+    // Il riferimento che gli estratti portano al verbale si fissa una volta
+    // sola. Se il verbale torna in bozza e viene rimesso in lettura, gli
+    // estratti già sigillati restano quelli, e devono continuare a
+    // verificare.
+    if ($verbale->get('atti_sigillati_il')->isEmpty()) {
+      $verbale->set('atti_sigillati_il', $adesso)
+        ->set('atti_sigillati_da', $chi->id())
+        ->set('impronta_atti', hash('sha256', $this->costruttore->serializza(
+          $this->costruttore->strutturaCanonica($seduta, $verbale)
+        )));
+    }
+
+    $this->scriviAtti($this->preparaAtti($seduta, $verbale));
+    $verbale->save();
+
+    return $verbale;
+  }
+
+  /**
+   * Riporta in bozza il verbale in lettura, perché sia corretto.
+   *
+   * @throws \RuntimeException
+   */
+  public function riportaInBozza(Verbale $verbale): Verbale {
+    $ammissibilita = $this->riportabileInBozza($verbale);
+    if (!$ammissibilita['ammesso']) {
+      throw new \RuntimeException($ammissibilita['motivo']);
+    }
+
+    $verbale->set('stato', StatoVerbale::BOZZA->value)
+      ->set('in_approvazione_il', NULL)
+      ->set('in_approvazione_da', NULL)
+      ->save();
+
+    return $verbale;
+  }
+
+  /**
+   * Registra l'esito della votazione che approva un verbale.
+   *
+   * Approvato, il verbale si sigilla subito: è il momento in cui l'organo lo
+   * fa proprio. Se il sigillo non riesce, per esempio perché il documento non
+   * si genera, l'approvazione resta registrata e il segretario lo sigilla
+   * dalla pagina del verbale. Respinta l'approvazione, il verbale resta in
+   * lettura: il segretario lo riporta in bozza per correggerlo, oppure
+   * l'organo ripete la votazione.
+   */
+  public function registraApprovazione(DeliberaInterface $delibera, AccountInterface $chi): ?Verbale {
+    $verbale = $delibera->verbaleDaApprovare();
+
+    if ($verbale === NULL || !$delibera->daFormalizzare() || $delibera->esito() !== EsitoDelibera::APPROVATA) {
+      return NULL;
+    }
+
+    $verbale = $this->gestoreEntita->getStorage('psiphos_verbale')->loadUnchanged($verbale->id());
+
+    if (!$verbale instanceof Verbale || !$verbale->inApprovazione() || !$verbale->get('approvato_con')->isEmpty()) {
+      return NULL;
+    }
+
+    $verbale->set('approvato_con', $delibera->id())->save();
+
+    try {
+      return $this->sigilla($verbale, $chi);
+    }
+    catch (\Throwable $errore) {
+      \Drupal::logger('psiphos')->error('Verbale @verbale approvato ma non sigillato: @messaggio', [
+        '@verbale' => $verbale->id(),
+        '@messaggio' => $errore->getMessage(),
+      ]);
+
+      return $verbale;
+    }
+  }
+
+  /**
+   * Produce gli estratti delle delibere non ancora sigillate.
+   *
+   * @return array<int, array{delibera: \Drupal\psiphos\Entity\DeliberaInterface, documento: array}>
+   */
+  private function preparaAtti(SedutaInterface $seduta, Verbale $verbale): array {
+    $atti = [];
+    foreach ($this->delibereDaFormalizzare($seduta) as $delibera) {
+      if ($delibera->attoSigillato()) {
+        continue;
+      }
+
+      // Come per il verbale: si serializza una volta, si conservano i byte e
+      // il documento si genera da quelli. L'assegnazione precede la
+      // generazione perché il documento è la fotografia dell'atto sigillato,
+      // e prodotto sullo stato precedente si porterebbe dentro la dicitura di
+      // bozza. Non altera il calcolo: l'impronta è presa sulla struttura
+      // canonica, che non la contiene.
+      $conservataAtto = $this->costruttoreAtto->serializza(
+        $this->costruttoreAtto->strutturaCanonica($delibera, $verbale)
+      );
+      $delibera->set('contenuto', $conservataAtto)
+        ->set('impronta_atto', hash('sha256', $conservataAtto));
+
+      $atti[] = [
+        'delibera' => $delibera,
+        'documento' => $this->conservazione->produci($this->documentoAttoHtml($delibera, $verbale)),
+      ];
+    }
+
+    return $atti;
+  }
+
+  /**
+   * Scrive gli estratti prodotti da preparaAtti().
+   */
+  private function scriviAtti(array $atti): void {
+    foreach ($atti as $atto) {
+      $delibera = $atto['delibera'];
+      $file = $this->salvaDocumento(
+        self::CARTELLA_DELIBERE,
+        sprintf('delibera-%s.pdf', $delibera->uuid()),
+        $atto['documento']['contenuto']
+      );
+      $delibera->set('impronta_documento', $atto['documento']['impronta'])
+        ->set('formato', $atto['documento']['formato'])
+        ->set('documento', $file->id())
+        ->save();
+    }
   }
 
   /**

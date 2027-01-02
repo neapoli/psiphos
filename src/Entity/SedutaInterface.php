@@ -51,4 +51,9 @@ interface SedutaInterface extends ContentEntityInterface, EntityChangedInterface
    */
   public function validamenteCostituita(): bool;
 
+  /**
+   * Vero se il verbale si approva nella seduta successiva dell'organo.
+   */
+  public function approvazioneNellaSuccessiva(): bool;
+
 }

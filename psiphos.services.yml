@@ -64,6 +64,12 @@ services:
       - '@psiphos.scrutinio'
       - '@psiphos.intestazione_istituto'
 
+  psiphos.approvazione_verbali:
+    class: Drupal\psiphos\Service\ApprovazioneVerbali
+    arguments:
+      - '@entity_type.manager'
+      - '@date.formatter'
+
   psiphos.verbalizzazione:
     class: Drupal\psiphos\Service\Verbalizzazione
     arguments:

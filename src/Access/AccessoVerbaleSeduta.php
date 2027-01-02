@@ -21,8 +21,9 @@ use Drupal\psiphos\Service\Verbalizzazione;
  * il verbale semplicemente non esiste ancora.
  *
  * Chi verbalizza vi accede sempre, perché deve poterlo redigere. Gli altri
- * solo quando esiste un verbale sigillato: la bozza documenta una seduta di
- * cui non si è ancora chiusa la redazione e non è un atto consultabile.
+ * solo quando esiste un verbale in lettura o sigillato: la bozza documenta
+ * una seduta di cui non si è ancora chiusa la redazione e non è un atto
+ * consultabile.
  */
 final class AccessoVerbaleSeduta implements AccessInterface {
 
@@ -40,7 +41,7 @@ final class AccessoVerbaleSeduta implements AccessInterface {
 
     $verbale = $this->verbalizzazione->esistente($psiphos_seduta);
 
-    if ($verbale === NULL || !$verbale->sigillato()) {
+    if ($verbale === NULL || !$verbale->stato()->consultabile()) {
       return AccessResult::forbidden()
         ->cachePerPermissions()
         ->addCacheableDependency($psiphos_seduta)

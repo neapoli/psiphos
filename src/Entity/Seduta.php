@@ -244,6 +244,8 @@ class Seduta extends ContentEntityBase implements SedutaInterface {
       ->setDisplayConfigurable('form', TRUE)
       ->setDisplayConfigurable('view', TRUE);
 
+    $campi['approvazione_verbale'] = self::campoApprovazioneVerbale();
+
     $campi['url_videoconferenza'] = BaseFieldDefinition::create('uri')
       ->setLabel(t('Collegamento alla videoconferenza'))
       ->setDescription(t('Strumento audio-video utilizzato per la seduta. Psíphos non lo eroga: l\'allegato tecnico ammette espressamente l\'integrazione di più strumenti, purché ciascuno sia conforme per la propria funzione.'))
@@ -349,6 +351,45 @@ class Seduta extends ContentEntityBase implements SedutaInterface {
 
   public static function opzioniQuorumCostitutivo(): array {
     return QuorumCostitutivo::opzioni();
+  }
+
+  /**
+   * Campo che dice quando si approva il verbale.
+   *
+   * A sé perché l'aggiornamento che lo introduce nei siti esistenti lo
+   * installa da qui.
+   */
+  public static function campoApprovazioneVerbale(): BaseFieldDefinition {
+    return BaseFieldDefinition::create('list_string')
+      ->setLabel(t('Approvazione del verbale'))
+      ->setDescription(t("Il Collegio dei docenti approva di regola il verbale nella seduta successiva: fino ad allora i componenti lo leggono, e il verbale si sigilla dopo l'approvazione. Consigli e gruppi di lavoro lo approvano spesso seduta stante. Se non si sceglie, vale la prassi dell'organo."))
+      ->setSetting('allowed_values_function', [self::class, 'opzioniApprovazioneVerbale'])
+      ->setDisplayOptions('form', ['type' => 'options_select', 'weight' => -4])
+      ->setDisplayConfigurable('form', TRUE)
+      ->setDisplayConfigurable('view', TRUE);
+  }
+
+  public static function opzioniApprovazioneVerbale(): array {
+    return [
+      'successiva' => (string) t('Nella seduta successiva'),
+      'seduta_stante' => (string) t('Seduta stante, a fine seduta'),
+    ];
+  }
+
+  /**
+   * {@inheritdoc}
+   *
+   * Se la convocazione non lo dice, vale la prassi dell'organo: il Collegio
+   * approva nella seduta successiva, gli altri seduta stante.
+   */
+  public function approvazioneNellaSuccessiva(): bool {
+    $scelta = (string) $this->get('approvazione_verbale')->value;
+
+    if ($scelta === '') {
+      return $this->organo() === TipoOrgano::COLLEGIO_DOCENTI;
+    }
+
+    return $scelta === 'successiva';
   }
 
   /**

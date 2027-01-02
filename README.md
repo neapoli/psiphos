@@ -197,6 +197,8 @@ dopo un'interruzione a metà.
 | Condurre la seduta | scheda **Aula** sulla seduta |
 | Completare gli atti delle delibere votate | comando **Redigi l'atto** sotto ciascuna delibera |
 | Redigere e sigillare il verbale | scheda **Verbale** sulla seduta |
+| Mettere il verbale in lettura per l'approvazione nella seduta successiva | pulsante **Metti a disposizione per l'approvazione** nella scheda **Verbale** |
+| Approvare il verbale di una seduta precedente | punto aggiunto da sé alla convocazione del Collegio; per gli altri organi **Aggiungi l'approvazione di un verbale precedente** sulla seduta |
 | Ricostruire il procedimento | scheda **Tracciature** sulla seduta |
 
 L'elenco degli aventi diritto è parte dell'atto di convocazione, non
@@ -318,6 +320,23 @@ Il verbale sigillato non è modificabile in alcuna parte, nemmeno da un
 amministratore. Se risulta errato la strada è un verbale di rettifica, che
 lascia traccia di entrambi.
 
+### Approvazione nella seduta successiva
+
+Il Collegio dei docenti approva di regola il verbale nella seduta successiva;
+consigli e GLO lo approvano spesso seduta stante. Ogni convocazione sceglie;
+se non lo fa, vale questa prassi.
+
+| Passo | Che cosa succede |
+|---|---|
+| Fine della redazione | il segretario mette il verbale **a disposizione**: il testo si blocca, gli aventi diritto di quella seduta lo leggono con l'avviso «Bozza non ancora approvata», gli estratti delle delibere si sigillano |
+| Correzione | il segretario lo riporta in bozza, corregge e lo rimette a disposizione; gli estratti già sigillati restano quelli |
+| Convocazione successiva | per il Collegio si aggiunge da sé il punto «Lettura e approvazione del verbale», con la delibera già compilata; per gli altri organi lo si sceglie dalla pagina della seduta, perché il tipo di organo non dice di quale classe si tratti |
+| Votazione | l'urna si apre solo se il verbale è in lettura; mentre si vota il verbale non torna in bozza |
+| Approvazione | il verbale si sigilla da solo e riporta la seduta e la delibera con cui è stato approvato; se il documento non si genera, l'approvazione resta registrata e il segretario sigilla dalla scheda **Verbale** |
+
+Respinta l'approvazione, il verbale resta in lettura: il segretario lo
+riporta in bozza per correggerlo, oppure l'organo ripete la votazione.
+
 Due impronte SHA-256, perché due sono le cose da garantire:
 
 - **impronta del contenuto** — sull'esportazione conservata, ricalcolabile da
@@ -433,11 +452,14 @@ sigillo. Per questo la redazione dell'atto ha un proprio modulo e un proprio
 controllo di accesso, distinti da quelli della delibera: è l'unica scrittura
 che deve restare possibile su una votazione già svolta.
 
-**Quando si sigilla.** Insieme al verbale, nello stesso atto: sono lo stesso
-momento di chiusura e non possono avvenire separatamente, altrimenti verbale
-e delibere potrebbero divergere. Ne segue che **un atto incompleto impedisce
-il sigillo del verbale**, e la pagina del verbale dice quali delibere manchino
-e di che cosa.
+**Quando si sigilla.** Insieme al verbale, nello stesso atto, quando il
+verbale si approva seduta stante. Quando invece si approva nella seduta
+successiva, gli estratti si sigillano nel momento in cui il verbale va in
+lettura: le delibere hanno effetto da subito e la segreteria ne ha bisogno,
+mentre la seduta successiva può cadere settimane dopo. L'estratto richiama
+allora il verbale di quel momento, con la sua impronta, e lo dichiara. In
+entrambi i casi **un atto incompleto impedisce di andare avanti**, e la pagina
+del verbale dice quali delibere manchino e di che cosa.
 
 **Che cosa non produce un estratto.** Le votazioni annullate: restano agli
 atti nel verbale ma il §8 le vuole prive di effetti, e far circolare come atto
