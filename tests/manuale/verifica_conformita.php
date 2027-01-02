@@ -714,9 +714,11 @@ EsitiConformita::verifica(
     $commutatore = \Drupal::service('account_switcher');
     $commutatore->switchTo(\Drupal\user\Entity\User::load(1));
     try {
-      $risposta = \Drupal::service('http_kernel')->handle(
-        \Symfony\Component\HttpFoundation\Request::create('/admin/reports/psiphos')
-      );
+      // La richiesta porta la sessione del sito: senza, moduli come masquerade
+      // trovano la sessione di Drush, che non ha i loro dati, e la pagina cade.
+      $richiesta = \Symfony\Component\HttpFoundation\Request::create('/admin/reports/psiphos');
+      $richiesta->setSession(\Drupal::service('session'));
+      $risposta = \Drupal::service('http_kernel')->handle($richiesta);
       $contenuto = (string) $risposta->getContent();
 
       return $risposta->getStatusCode() === 200

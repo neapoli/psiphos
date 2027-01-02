@@ -127,8 +127,11 @@ EsitiBlocco::verifica(
   str_contains($vistaDocente, 'Collegio convocato')
 );
 EsitiBlocco::verifica(
-  'chi non è in elenco non la vede, e il blocco non si stampa affatto',
-  $blocco($utenti['estraneo']) === ''
+  'chi non è in elenco non la vede: il riquadro resta, vuoto',
+  (static function (string $reso): bool {
+    return !str_contains($reso, 'Collegio convocato')
+      && str_contains($reso, 'Nessuna riunione in programma');
+  })($blocco($utenti['estraneo']))
 );
 
 echo "\n[2] Seduta convocata: si legge, non si entra\n";
@@ -323,7 +326,8 @@ EsitiBlocco::verifica(
 );
 EsitiBlocco::verifica(
   "chi ha i permessi ma non è in elenco vede il riquadro consentito e vuoto",
-  $istanza->access($utenti['estraneo']) && $blocco($utenti['estraneo']) === ''
+  $istanza->access($utenti['estraneo'])
+    && str_contains($blocco($utenti['estraneo']), 'Nessuna riunione in programma')
 );
 $commutatore->switchTo($utenti['docente']);
 $costruzione = $gestoreBlocchi->createInstance('psiphos_sedute', [])->build();
@@ -381,9 +385,11 @@ echo "\n[11] L'archivio personale\n";
 $archivio = static function (User $utente, string $filtri = '') use ($commutatore): string {
   $commutatore->switchTo($utente);
   try {
-    $risposta = \Drupal::service('http_kernel')->handle(
-      \Symfony\Component\HttpFoundation\Request::create('/psiphos/le-mie-sedute' . $filtri)
-    );
+    // La richiesta porta la sessione del sito: senza, moduli come masquerade
+    // trovano la sessione di Drush, che non ha i loro dati, e la pagina cade.
+    $richiesta = \Symfony\Component\HttpFoundation\Request::create('/psiphos/le-mie-sedute' . $filtri);
+    $richiesta->setSession(\Drupal::service('session'));
+    $risposta = \Drupal::service('http_kernel')->handle($richiesta);
 
     return $risposta->getStatusCode() === 200
       ? html_entity_decode(strip_tags((string) $risposta->getContent()), ENT_QUOTES, 'UTF-8')
@@ -583,11 +589,14 @@ EsitiBlocco::verifica(
 );
 EsitiBlocco::verifica(
   'con la spiegazione del perché è vuoto',
-  str_contains($vistaConvocante, 'Non risulta alcuna seduta collegiale da mostrare')
+  str_contains($vistaConvocante, 'Nessuna riunione in programma')
 );
 EsitiBlocco::verifica(
-  'chi non può convocare non vede né il comando né il riquadro vuoto',
-  $blocco($utenti['estraneo']) === ''
+  'chi non può convocare vede il riquadro vuoto, ma non il comando',
+  (static function (string $reso): bool {
+    return str_contains($reso, 'Nessuna riunione in programma')
+      && !str_contains($reso, 'Convoca una seduta');
+  })($blocco($utenti['estraneo']))
 );
 EsitiBlocco::verifica(
   'e chi ha sedute ma non può convocare non vede il comando',
@@ -607,6 +616,71 @@ EsitiBlocco::verifica(
 
 $convocante->delete();
 $ruoloConvocante->delete();
+
+echo "\n[15] Seduta in presenza\n";
+// Tutti nella stessa stanza, ciascuno vota dal proprio dispositivo: l'aula
+// serve, la videoconferenza no, e il Regolamento sulle sedute a distanza non
+// è dovuto.
+EsitiBlocco::verifica(
+  'la modalità in presenza è fra quelle proposte',
+  array_key_exists('presenza', Seduta::opzioniModalita())
+);
+$inPresenza = $creaSeduta('Collegio in presenza', [$utenti['presidente'], $utenti['estraneo']], [
+  'modalita' => 'presenza',
+  'riferimento_regolamento' => '',
+  'url_videoconferenza' => 'https://meet.example.test/rimasto-da-prima',
+]);
+EsitiBlocco::verifica(
+  'si convoca anche senza articolo del Regolamento',
+  !$inPresenza->isNew() && $inPresenza->inPresenza()
+);
+$inPresenza->set('stato', StatoSeduta::APERTA->value)->save();
+$vistaInPresenza = $blocco($utenti['estraneo']);
+EsitiBlocco::verifica(
+  'il riquadro la dice in presenza',
+  str_contains($vistaInPresenza, 'in presenza')
+    && !str_contains($vistaInPresenza, 'a distanza')
+);
+EsitiBlocco::verifica(
+  "a seduta aperta si entra in aula, per votare dal proprio dispositivo",
+  str_contains($vistaInPresenza, '/psiphos/seduta/' . $inPresenza->id() . '/aula')
+);
+EsitiBlocco::verifica(
+  'ma non si offre alcuna videoconferenza, anche se un collegamento è rimasto nel campo',
+  !str_contains($vistaInPresenza, 'meet.example.test') && !str_contains($vistaInPresenza, 'Collegamento video')
+);
+
+// Il modulo di convocazione esige l'articolo del Regolamento solo fuori
+// dalla presenza.
+$erroriConvocazione = static function (string $modalita) use ($utenti): array {
+  $seduta = Seduta::create([
+    'titolo' => ProvaPsiphos::titolo('Convocazione ' . $modalita),
+    'organo' => TipoOrgano::COLLEGIO_DOCENTI->value,
+    'data_seduta' => \Drupal::time()->getRequestTime(),
+    'presidente' => $utenti['presidente']->id(),
+    'segretario' => $utenti['segretario']->id(),
+    'modalita' => $modalita,
+  ]);
+  $modulo = \Drupal::entityTypeManager()->getFormObject('psiphos_seduta', 'default')->setEntity($seduta);
+  $stato = new \Drupal\Core\Form\FormState();
+  $form = \Drupal::formBuilder()->buildForm($modulo, $stato);
+  $stato->setFormObject($modulo);
+  $modulo->validateForm($form, $stato);
+
+  return array_keys($stato->getErrors());
+};
+EsitiBlocco::verifica(
+  "a distanza il modulo esige l'articolo del Regolamento",
+  in_array('riferimento_regolamento', $erroriConvocazione('distanza'), TRUE)
+);
+EsitiBlocco::verifica(
+  'e così in forma mista',
+  in_array('riferimento_regolamento', $erroriConvocazione('mista'), TRUE)
+);
+EsitiBlocco::verifica(
+  'in presenza no',
+  !in_array('riferimento_regolamento', $erroriConvocazione('presenza'), TRUE)
+);
 
 printf("\n--- %d superate, %d fallite ---\n", EsitiBlocco::$superate, EsitiBlocco::$fallite);
 

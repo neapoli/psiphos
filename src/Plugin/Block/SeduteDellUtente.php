@@ -301,6 +301,7 @@ final class SeduteDellUtente extends BlockBase implements ContainerFactoryPlugin
       'dettaglio' => implode(' · ', array_filter([
         $this->quando($seduta, 'H:i'),
         match ((string) $seduta->get('modalita')->value) {
+          'presenza' => (string) $this->t('in presenza'),
           'mista' => (string) $this->t('in presenza e a distanza'),
           'distanza' => (string) $this->t('a distanza'),
           default => '',
@@ -360,7 +361,9 @@ final class SeduteDellUtente extends BlockBase implements ContainerFactoryPlugin
 
     $indirizzo = trim((string) $seduta->get('url_videoconferenza')->value);
 
-    if ($indirizzo === '') {
+    // In presenza non c'è una stanza virtuale: un collegamento rimasto nel
+    // campo da una convocazione precedente non va offerto.
+    if ($indirizzo === '' || (string) $seduta->get('modalita')->value === 'presenza') {
       return NULL;
     }
 

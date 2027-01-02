@@ -55,8 +55,14 @@
     <div>
       <dt>{{ 'Svolgimento'|t }}</dt>
       <dd>{#- -#}
-        {{- dati.seduta.modalita == 'mista' ? 'Seduta mista, in presenza e a distanza'|t : 'Seduta interamente a distanza'|t }}
-        {%- if dati.seduta.strumento_videoconferenza %} — {{ 'collegamento:'|t }} {{ dati.seduta.strumento_videoconferenza }}{% endif -%}
+        {%- if dati.seduta.modalita == 'presenza' -%}
+          {{- 'Seduta in presenza, con voto espresso da ciascuno dal proprio dispositivo'|t -}}
+        {%- elseif dati.seduta.modalita == 'mista' -%}
+          {{- 'Seduta mista, in presenza e a distanza'|t -}}
+        {%- else -%}
+          {{- 'Seduta interamente a distanza'|t -}}
+        {%- endif -%}
+        {%- if dati.seduta.strumento_videoconferenza and dati.seduta.modalita != 'presenza' %} — {{ 'collegamento:'|t }} {{ dati.seduta.strumento_videoconferenza }}{% endif -%}
       </dd>
     </div>
 

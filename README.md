@@ -18,7 +18,8 @@ di conformità. In `documentazione/`:
 
 **Senza l'adozione dell'articolo di Regolamento non si delibera a distanza**:
 il §8 lo richiede espressamente, e le deliberazioni assunte senza copertura
-regolamentare sono impugnabili.
+regolamentare sono impugnabili. L'articolo è obbligatorio per le sedute a
+distanza e miste; non serve per quelle interamente in presenza.
 
 Dal sito i documenti si leggono e si scaricano in
 `/admin/reports/psiphos/documentazione`: il §9 chiede all'istituzione di
@@ -88,6 +89,19 @@ Psíphos **non** sostituisce la piattaforma di videoconferenza. L'allegato
 tecnico (§1) ammette l'integrazione di più strumenti purché ciascuno sia
 conforme per la propria funzione: l'audio-video resta allo strumento in uso,
 Psíphos copre le operazioni di voto, la verbalizzazione e le evidenze.
+
+### Modalità di svolgimento
+
+| Modalità | Chi dove | Videoconferenza | Articolo del Regolamento |
+|---|---|---|---|
+| In presenza | tutti nella stessa sala, ciascuno vota dal proprio dispositivo | no | non richiesto |
+| Interamente a distanza | ciascuno collegato da remoto | sì | obbligatorio (§8) |
+| Mista | in parte in sala, in parte collegati | sì | obbligatorio (§8) |
+
+In tutte e tre presenze, votazioni palesi e segrete e verbale passano
+dall'aula di Psíphos: chi è in sala vi entra dal telefono o dal computer come
+chi è collegato da casa. Alle sedute in presenza il riquadro della Scrivania
+non offre il collegamento video, e il verbale le dichiara come tali.
 
 ## Stato di avanzamento
 

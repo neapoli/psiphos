@@ -40,6 +40,9 @@ use Drupal\psiphos\Exception\TransizioneNonAmmessaException;
  *     },
  *   },
  *   base_table = "psiphos_seduta",
+ *   constraints = {
+ *     "PsiphosCoperturaRegolamento" = {}
+ *   },
  *   admin_permission = "administer psiphos",
  *   entity_keys = {
  *     "id" = "id",
@@ -276,13 +279,14 @@ class Seduta extends ContentEntityBase implements SedutaInterface {
 
     $campi['riferimento_regolamento'] = BaseFieldDefinition::create('string')
       ->setLabel(t('Riferimento al Regolamento d\'istituto'))
-      // Obbligatorio, non facoltativo. Il §8 impone che il Regolamento
-      // disciplini lo svolgimento a distanza, e senza quella copertura la
-      // deliberazione è impugnabile: convocare una seduta senza indicare
-      // l'articolo che la legittima è il difetto che si scopre dopo, quando
-      // qualcuno impugna. Meglio non poterla convocare.
-      ->setRequired(TRUE)
-      ->setDescription(t('Articolo del Regolamento d\'istituto che disciplina lo svolgimento a distanza di questa tipologia di seduta. Richiesto dal §8 dell\'allegato tecnico: senza copertura regolamentare la deliberazione è impugnabile.'))
+      // Obbligatorio per le sedute a distanza e miste: lo impone il vincolo
+      // PsiphosCoperturaRegolamento sull'entità. Il §8 chiede che il Regolamento disciplini lo
+      // svolgimento a distanza, e senza quella copertura la deliberazione è
+      // impugnabile: convocare una seduta senza indicare l'articolo che la
+      // legittima è il difetto che si scopre dopo, quando qualcuno impugna.
+      // Una seduta interamente in presenza non ne ha bisogno: la si tiene
+      // nella forma ordinaria, e Psíphos vi serve solo per voto e verbale.
+      ->setDescription(t('Articolo del Regolamento d\'istituto che disciplina lo svolgimento a distanza di questa tipologia di seduta. Richiesto dal §8 dell\'allegato tecnico per le sedute a distanza e miste: senza copertura regolamentare la deliberazione è impugnabile. Non serve per le sedute in presenza.'))
       ->setSetting('max_length', 255)
       ->setDisplayOptions('form', ['weight' => 3])
       ->setDisplayConfigurable('form', TRUE)
@@ -347,8 +351,20 @@ class Seduta extends ContentEntityBase implements SedutaInterface {
     return QuorumCostitutivo::opzioni();
   }
 
+  /**
+   * Se la seduta si tiene interamente in presenza.
+   *
+   * Tutti sono nella stessa stanza e votano dal proprio dispositivo: non c'è
+   * videoconferenza, e non serve la copertura del Regolamento sulle sedute a
+   * distanza.
+   */
+  public function inPresenza(): bool {
+    return (string) $this->get('modalita')->value === 'presenza';
+  }
+
   public static function opzioniModalita(): array {
     return [
+      'presenza' => (string) t('In presenza, ciascuno vota dal proprio dispositivo'),
       'distanza' => (string) t('Interamente a distanza'),
       'mista' => (string) t('Mista, in presenza e a distanza'),
     ];

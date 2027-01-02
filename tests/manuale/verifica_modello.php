@@ -953,6 +953,25 @@ Esiti::verifica(
   "il riferimento al Regolamento d'istituto è obbligatorio",
   in_array('riferimento_regolamento', $mancanti, TRUE)
 );
+$senzaRegolamento->set('modalita', 'mista');
+$mancantiMista = [];
+foreach ($senzaRegolamento->validate() as $violazione) {
+  $mancantiMista[] = $violazione->getPropertyPath();
+}
+Esiti::verifica(
+  'e lo è anche per una seduta mista',
+  in_array('riferimento_regolamento', $mancantiMista, TRUE)
+);
+$senzaRegolamento->set('modalita', 'presenza');
+$mancantiPresenza = [];
+foreach ($senzaRegolamento->validate() as $violazione) {
+  $mancantiPresenza[] = $violazione->getPropertyPath();
+}
+Esiti::verifica(
+  'ma non per una seduta interamente in presenza',
+  !in_array('riferimento_regolamento', $mancantiPresenza, TRUE)
+);
+$senzaRegolamento->set('modalita', 'distanza');
 $senzaRegolamento->set('riferimento_regolamento', "Art. 12-bis del Regolamento d'istituto");
 Esiti::verifica(
   'indicato il riferimento, la convocazione è valida',

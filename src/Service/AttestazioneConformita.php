@@ -137,7 +137,7 @@ final class AttestazioneConformita {
 
       $this->requisito('§2', 'Validità giuridica',
         'Piena efficacia delle deliberazioni, conformità ai regolamenti e corretta formazione della volontà collegiale.',
-        "Quorum costitutivo e maggioranze sono calcolati su denominatori congelati all'apertura. La seduta riporta l'articolo del Regolamento d'istituto che la legittima. La correttezza del Regolamento resta però da accertare in sede propria.",
+        "Quorum costitutivo e maggioranze sono calcolati su denominatori congelati all'apertura. La seduta a distanza o mista riporta l'articolo del Regolamento d'istituto che la legittima. La correttezza del Regolamento resta però da accertare in sede propria.",
         self::RESPONSABILITA_CONDIVISA, self::STATO_ATTUATO),
 
       $this->requisito('§2', 'Integrità e sicurezza',
@@ -350,7 +350,7 @@ final class AttestazioneConformita {
 
       $this->requisito('§8', 'Regolamento d\'istituto',
         'Adeguamento dei regolamenti, con disciplina puntuale delle sedute a distanza e delle modalità di voto, con particolare riferimento al voto segreto.',
-        'Ogni seduta richiede il riferimento all\'articolo del Regolamento che la legittima; il dato compare nel verbale. L\'adozione del Regolamento è dell\'istituzione.',
+        'Ogni seduta a distanza o mista richiede il riferimento all\'articolo del Regolamento che la legittima; il dato compare nel verbale. Le sedute interamente in presenza non lo richiedono. L\'adozione del Regolamento è dell\'istituzione.',
         self::RESPONSABILITA_ISTITUZIONE, self::STATO_A_CARICO,
         "Bozza di articolo e procedura di adozione nella documentazione del modulo, consultabile in /admin/reports/psiphos/documentazione."),
 

@@ -9,6 +9,7 @@ use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\psiphos\Entity\Delibera;
 use Drupal\psiphos\Entity\PuntoOdg;
+use Drupal\psiphos\Entity\Seduta;
 use Drupal\psiphos\Entity\SedutaInterface;
 use Drupal\psiphos\Enum\RegolaMaggioranza;
 use Drupal\psiphos\Enum\SchemaScheda;
@@ -35,7 +36,34 @@ class ContenutoSedutaForm extends ContentEntityForm {
       $this->raccogliTestoAtto($form);
     }
 
+    if ($this->entity instanceof Seduta) {
+      $this->adattaAllaModalita($form);
+    }
+
     return $form;
+  }
+
+  /**
+   * Nasconde ciò che a una seduta in presenza non serve.
+   *
+   * In presenza non c'è videoconferenza e l'articolo del Regolamento sulle
+   * sedute a distanza non è dovuto: lasciarli in vista fa pensare che vadano
+   * compilati. Per le altre modalità l'articolo è segnato come obbligatorio,
+   * e il vincolo PsiphosCoperturaRegolamento dell'entità lo esige davvero.
+   */
+  private function adattaAllaModalita(array &$form): void {
+    $inPresenza = [':input[name="modalita"]' => ['value' => 'presenza']];
+
+    if (isset($form['url_videoconferenza'])) {
+      $form['url_videoconferenza']['#states']['invisible'] = $inPresenza;
+    }
+
+    if (isset($form['riferimento_regolamento'])) {
+      $form['riferimento_regolamento']['#states']['invisible'] = $inPresenza;
+      $form['riferimento_regolamento']['widget'][0]['value']['#states']['required'] = [
+        ':input[name="modalita"]' => ['!value' => 'presenza'],
+      ];
+    }
   }
 
   /**
